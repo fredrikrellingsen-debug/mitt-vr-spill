@@ -107,8 +107,9 @@
       if (currentBloodMoonBlend > 0.01) {
         scene.fog.color.lerp(bloodFogColor, currentBloodMoonBlend * 0.78);
       }
-      scene.fog.near = THREE.MathUtils.lerp(95, 24, night);
-      scene.fog.far = THREE.MathUtils.lerp(880, 285, night);
+      const vrFog = !!(renderer && renderer.xr && renderer.xr.isPresenting);
+      scene.fog.near = THREE.MathUtils.lerp(vrFog ? 105 : 145, 28, night);
+      scene.fog.far = THREE.MathUtils.lerp(vrFog ? 720 : 2450, vrFog ? 340 : 420, night);
 
       // Kinematisk Golden Hour-lys med kjølige blå-lilla skygger (HemisphereLight)
       hemiLight.color.copy(dayHemiSkyColor).lerp(nightHemiSkyColor, night);
@@ -132,15 +133,15 @@
         activeLightDir.set(-0.46, 0.54, -0.70).normalize();
       }
 
-      // Hold 2048x2048 skyggekameraet snappet rundt spilleren (0 objektallokeringer, sylskarpe skygger over hele verdenen)
-      const sx = Math.round(playerRig.position.x);
-      const sz = Math.round(playerRig.position.z);
+      // Hold 2048x2048 skyggekameraet texel-snappet rundt spilleren (0 objektallokeringer, sylskarpe skygger uten flimmer)
+      const sx = Math.round(playerRig.position.x * 2) * 0.5;
+      const sz = Math.round(playerRig.position.z * 2) * 0.5;
       sunLight.target.position.set(sx, 0, sz);
       sunLight.target.updateMatrixWorld();
       sunLight.position.set(
-        sx + activeLightDir.x * 88,
-        Math.max(18, activeLightDir.y * 88),
-        sz + activeLightDir.z * 88
+        sx + activeLightDir.x * 96,
+        Math.max(20, activeLightDir.y * 96),
+        sz + activeLightDir.z * 96
       );
 
       // Subtilt Fresnel rim-light på karakterer, fiender og dyr slik at silhuetter trer frem i mørket
@@ -447,6 +448,7 @@
         if (typeof banditList !== 'undefined' && Array.isArray(banditList)) {
           for (let i = 0; i < banditList.length; i++) {
             const b = banditList[i];
+            if (b.permanentlyDefeated) continue;
             if (!b.alive && (!b.respawnTimer || b.respawnTimer > 3.5)) {
               b.respawnTimer = 2.5;
             }
@@ -474,6 +476,7 @@
         if (typeof bearList !== 'undefined' && Array.isArray(bearList)) {
           for (let i = 0; i < bearList.length; i++) {
             const br = bearList[i];
+            if (br.permanentlyDefeated || br.isOldGoliath) continue;
             if (!br.alive && (!br.respawnTimer || br.respawnTimer > 3.5)) br.respawnTimer = 2.5;
           }
         }
@@ -487,9 +490,27 @@
         if (typeof nightEnemies !== 'undefined' && Array.isArray(nightEnemies)) {
           for (let i = 0; i < nightEnemies.length; i++) {
             const ne = nightEnemies[i];
+            if (ne.permanentlyDefeated || ne.isSandwraithBoss) continue;
             if (!ne.alive && (!ne.respawnTimer || ne.respawnTimer > 3.5)) ne.respawnTimer = 2.5;
           }
         }
+      }
+
+      // Hvis et oppdrag gjelder en unik boss som spilleren ALLEREDE har beseiret permanent, godkjenn den direkte uten soft-lock!
+      const slainMap = {
+        cortez: !!storyState.cortezDefeated,
+        marshal: !!storyState.brimstoneMarshalDefeated,
+        goliath: !!storyState.goliathDefeated,
+        sandwraith: !!storyState.sandwraithDefeated,
+        el_fuego: !!storyState.elFuegoDefeated,
+        blackfeather: !!storyState.blackfeatherDefeated,
+        vargas: Array.isArray(storyState.continentBossesSlain) && storyState.continentBossesSlain.includes('vargas'),
+        thornback: Array.isArray(storyState.continentBossesSlain) && storyState.continentBossesSlain.includes('thornback'),
+        skar: Array.isArray(storyState.continentBossesSlain) && storyState.continentBossesSlain.includes('skar'),
+        valkyr: Array.isArray(storyState.continentBossesSlain) && storyState.continentBossesSlain.includes('valkyr')
+      };
+      if (slainMap[t]) {
+        setTimeout(() => recordQuestKill([t, 'any_boss']), 250);
       }
 
       if ((t === 'gold_pickup' || t === 'treasure_any' || t === 'mine_action') && goldPickups) {
@@ -537,6 +558,9 @@
       }
       if (t === 'mine_action' && respawnMineBarricadesHook) {
         respawnMineBarricadesHook();
+      }
+      if (frontierExpansion && frontierExpansion.respawnExpansionTargetsForQuest) {
+        frontierExpansion.respawnExpansionTargetsForQuest(t);
       }
     }
 
@@ -706,8 +730,8 @@
         if (tagsInput.includes('wendigo_boss')) storyState.immortalFinaleWendigo = true;
       }
 
-      // Oppdater også evige Prestisje-kapitler (Kapittel 51+) ved hvert nedlagte vilt/fiende!
-      if (storyState.currentLevel >= 51) {
+      // Oppdater også evige Prestisje-kapitler (Kapittel 76+) ved hvert nedlagte vilt/fiende!
+      if (storyState.currentLevel >= 76) {
         if (isBeast) {
           storyState.prestigeBeasts = (storyState.prestigeBeasts || 0) + 1;
         } else if (isFoe) {
@@ -1434,6 +1458,24 @@
         get gunshotAlertTimer() { return gunshotAlertTimer; },
         get isRidingHorse() { return isRidingHorse; },
         grantLegendTitle() { hasLegendTitle = true; },
+        onBossSlainReward(bossName, goldAmt, xpAmt, isMajorBoss = true) {
+          if (mmoSystem && mmoSystem.grantCowboyXp && xpAmt > 0) {
+            mmoSystem.grantCowboyXp(xpAmt);
+          }
+          if (isMajorBoss && mmoSystem && mmoSystem.tryRandomCombatLootDrop) {
+            mmoSystem.tryRandomCombatLootDrop(true, true);
+          }
+          if (isMajorBoss) {
+            const isNo = currentLang === 'no';
+            showFrontierToast(
+              isNo
+                ? `🏆 BOSS BESEIRET FOR GODT: ${bossName}! +${goldAmt} Gull & +${xpAmt} Poeng/XP!`
+                : `🏆 BOSS PERMANENTLY SLAIN: ${bossName}! +${goldAmt} Gold & +${xpAmt} XP Points!`,
+              6.0
+            );
+            saveCareerProgress();
+          }
+        },
         forceNightNow() {
           if (!isNight) {
             cycleTime = DAY_DURATION;
@@ -1657,12 +1699,14 @@
     frontierExpansion = initFrontierExpansion({
       scene,
       camera,
+      renderer,
       playerRig,
       playerState,
       storyState,
       M,
       W,
       C,
+      loadedAssets,
       getLang: () => currentLang,
       getTerrainHeight,
       addWorldWallCollider,
@@ -1670,6 +1714,17 @@
       pointHitsSolidWall,
       segmentPointDistance,
       awardScaledGold,
+      onBossSlainReward(bossName, goldAmt, xpAmt, isMajorBoss) {
+        if (mmoSystem && mmoSystem.grantCowboyXp && xpAmt > 0) {
+          mmoSystem.grantCowboyXp(xpAmt);
+        }
+        if (isMajorBoss) {
+          if (mmoSystem && mmoSystem.tryRandomCombatLootDrop) {
+            mmoSystem.tryRandomCombatLootDrop(true, true);
+          }
+          playBossVictoryFanfare();
+        }
+      },
       recordQuestKill,
       checkStoryProgression,
       saveCareerProgress,
@@ -2293,7 +2348,7 @@
       }
     }
 
-    // Nullstill PC/Mobil-pitch og skjul 2D-touch-UI når man går inn i WebXR VR
+    // Nullstill PC/Mobil-pitch, skjul 2D-touch-UI og aktiver dedikert Meta Quest 72–90 FPS VR-profil!
     renderer.xr.addEventListener('sessionstart', () => {
       document.body.classList.add('in-vr');
       resetTouchJoystick();
@@ -2302,12 +2357,27 @@
       if (document.pointerLockElement && document.exitPointerLock) {
         document.exitPointerLock();
       }
+      if (renderer.xr.setFoveation) {
+        try { renderer.xr.setFoveation(1.0); } catch (_) {}
+      }
+      camera.far = 760;
+      camera.updateProjectionMatrix();
+      if (scene.fog) {
+        scene.fog.near = 105;
+        scene.fog.far = 720;
+      }
       camera.position.set(0, 1.65, 0);
       camera.rotation.set(0, 0, 0);
       if (shopAndCameraSystem) shopAndCameraSystem.applyCameraAndWeaponVisibility();
     });
     renderer.xr.addEventListener('sessionend', () => {
       document.body.classList.remove('in-vr');
+      camera.far = 2650;
+      camera.updateProjectionMatrix();
+      if (scene.fog) {
+        scene.fog.near = 145;
+        scene.fog.far = 2450;
+      }
       if (shopAndCameraSystem) shopAndCameraSystem.applyCameraAndWeaponVisibility();
     });
 
@@ -2618,9 +2688,11 @@
         updateWorldPerformanceAndLights(playerRig.position);
       }
 
-      // Dynamisk skyggekart-oppdatering og automatisk oppløsningsvern mot hakking på PC/Laptop
+      // Dynamisk skyggekart-oppdatering (lettvekts i Meta Quest VR for 72–90 FPS!)
       perfFrameCounter = (perfFrameCounter + 1) | 0;
-      const shadowStride = controlSettings.perfMode === 'ultra' ? 1 : (controlSettings.perfMode === 'fast' ? 3 : 2);
+      const shadowStride = renderer.xr.isPresenting
+        ? 4
+        : (controlSettings.perfMode === 'ultra' ? 1 : (controlSettings.perfMode === 'fast' ? 4 : 3));
       if (perfFrameCounter % shadowStride === 0) {
         renderer.shadowMap.needsUpdate = true;
       }
@@ -2632,11 +2704,11 @@
         const elapsedMs = nowPerf - perfWindowStart;
         if (elapsedMs >= 1400) {
           const avgFps = (perfWindowFrames * 1000) / elapsedMs;
-          if (avgFps < 48 && adaptiveDprCap > 0.85) {
-            adaptiveDprCap = Math.max(0.85, Math.round((adaptiveDprCap - 0.18) * 100) / 100);
+          if (avgFps < 48 && adaptiveDprCap > 0.90) {
+            adaptiveDprCap = Math.max(0.90, Math.round((adaptiveDprCap - 0.16) * 100) / 100);
             applyQualityPixelRatio();
-          } else if (avgFps > 59 && adaptiveDprCap < 1.25) {
-            adaptiveDprCap = Math.min(1.25, Math.round((adaptiveDprCap + 0.08) * 100) / 100);
+          } else if (avgFps > 59 && adaptiveDprCap < 1.55) {
+            adaptiveDprCap = Math.min(1.55, Math.round((adaptiveDprCap + 0.08) * 100) / 100);
             applyQualityPixelRatio();
           }
           perfWindowStart = nowPerf;
