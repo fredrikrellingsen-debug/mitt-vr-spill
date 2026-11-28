@@ -5,7 +5,7 @@ const {
   applySkyShaderParams, getTerrainHeight, buildEnvironmentAndScenery,
   buildTownBuildings, initWesternAudio, initRevolverAndAtmosphereFX,
   initWorldEntities, initMMOAndCoopSystem, initShopAndCameraSystem, getArmorDefByTier, initFrontierExpansion, initMagicalGraphicsAndContinent,
-  createPerformanceOptimizer, normalizePBRMaterials, auditGrounding
+  createPerformanceOptimizer, normalizePBRMaterials, auditGrounding, createWorldDirector
 } = window.__WVR_DEPS;
 
     // =========================================================================
@@ -29,6 +29,12 @@ const {
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.xr.enabled = true;
+    // Ekte gulvreferanse i Meta Quest: hodets høyde rapporteres fra gulvet, ikke
+    // fra der headsettet ble slått på. Faller tre tilbake til 'local' hvis enheten
+    // ikke støtter local-floor, og da kompenserer updateEyeHeight() automatisk.
+    if (renderer.xr.setReferenceSpaceType) {
+      try { renderer.xr.setReferenceSpaceType('local-floor'); } catch (_) {}
+    }
     document.body.appendChild(renderer.domElement);
     const vrBtnEl = VRButton.createButton(renderer);
     document.body.appendChild(vrBtnEl);
@@ -41,11 +47,52 @@ const {
     // Spiller-rigg som samler kamera og begge VR-kontrollerne
     const playerRig = new THREE.Group();
     playerRig.position.set(0, 0, 14.5);
-    playerRig.add(camera);
+    // eyeRig ligger mellom riggen og kameraet. Den bærer øyehøyde-kompensasjonen
+    // (sitting/stående VR, PC og hesterygg) uten å endre playerRig.position.y,
+    // som fortsatt betyr «føttene på bakken» for all spillmekanikk.
+    const eyeRig = new THREE.Group();
+    playerRig.add(eyeRig);
+    eyeRig.add(camera);
     scene.add(playerRig);
+
+    const TARGET_EYE_HEIGHT = 1.68;   // menneskelig øyehøyde over bakken
+    const PC_EYE_HEIGHT = 1.70;       // PC / iPad
+    const HORSE_EYE_HEIGHT = 2.45;    // på hesteryggen
+    let eyeManualOffset = 0;          // Stå/Sitt-bryter (+0,45 m)
+    let eyeHeightCompensation = 0;    // automatisk kalibrering i VR
+    let measuredHeadHeight = 0;       // XR-posens høyde over riggen
+
+    function updateEyeHeight(isXR) {
+      if (!isXR) {
+        eyeHeightCompensation = 0;
+        eyeRig.position.y = 0;
+        // Tredjepersons-kameraet plasseres av shop-and-camera-systemet – ikke rør det.
+        if (shopAndCameraSystem && shopAndCameraSystem.isThirdPersonActive && shopAndCameraSystem.isThirdPersonActive()) return;
+        const target = isRidingHorse ? HORSE_EYE_HEIGHT : PC_EYE_HEIGHT;
+        if (Math.abs(camera.position.y - target) > 0.001) camera.position.y = target;
+        return;
+      }
+      // I WebXR settes camera.position av headset-posen hver frame. Høyden er
+      // enten over gulvet (local-floor, ~1,6–1,8 m) eller over startpunktet
+      // (local, ~0 m). Vi kompenserer slik at øyet alltid havner på 1,68 m.
+      measuredHeadHeight = camera.position.y;
+      const target = TARGET_EYE_HEIGHT + eyeManualOffset;
+      const rigOffset = isRidingHorse ? 1.15 : 0;
+      const comp = target - measuredHeadHeight - rigOffset;
+      eyeHeightCompensation = Math.max(-0.6, Math.min(1.9, comp));
+      eyeRig.position.y = eyeHeightCompensation;
+    }
+
+    function setEyeManualOffset(offset) {
+      eyeManualOffset = Math.max(-0.6, Math.min(1.2, offset));
+      updateEyeHeight(renderer.xr.isPresenting);
+      if (typeof updateEyeHeightUI === 'function') updateEyeHeightUI();
+    }
 
     // Lydkontekst klar for videre spillmekanikk
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // Eksponeres slik at den kompakte mobil-HUD-en kan slå lyd av/på
+    window.__wvrAudioCtx = audioCtx;
     const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
     // =========================================================================
@@ -1334,6 +1381,55 @@ const {
     horseWristButton.position.set(0, -0.236, 0.002);
     wristBoard.add(horseWristButton);
 
+    // Klikkbar 3D-høydeknapp (Stå / Sitt +45 cm) nederst på venstre håndledd.
+    // Løser «jeg føler at jeg går på bakken» når man spiller sittende i Quest.
+    const heightWristCanvas = document.createElement('canvas');
+    heightWristCanvas.width = 576;
+    heightWristCanvas.height = 96;
+    const heightWristCtx = heightWristCanvas.getContext('2d');
+    const heightWristTexture = new THREE.CanvasTexture(heightWristCanvas);
+    heightWristTexture.colorSpace = THREE.SRGBColorSpace;
+    heightWristTexture.anisotropy = maxAnisotropy;
+
+    const heightWristButton = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.MeshBasicMaterial({
+        map: heightWristTexture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    heightWristButton.position.set(0, -0.29, 0.002);
+    wristBoard.add(heightWristButton);
+
+    function updateEyeHeightUI() {
+      if (!heightWristCtx) return;
+      const isNo = currentLang === 'no';
+      heightWristCtx.clearRect(0, 0, heightWristCanvas.width, heightWristCanvas.height);
+      drawRoundedRect(heightWristCtx, 6, 6, heightWristCanvas.width - 12, 84, 18);
+      heightWristCtx.fillStyle = eyeManualOffset > 0.2 ? 'rgba(40, 62, 86, 0.96)' : 'rgba(52, 34, 18, 0.96)';
+      heightWristCtx.fill();
+      heightWristCtx.lineWidth = 5;
+      heightWristCtx.strokeStyle = eyeManualOffset > 0.2 ? '#9fd4ff' : '#d49d56';
+      heightWristCtx.stroke();
+      heightWristCtx.textAlign = 'center';
+      heightWristCtx.textBaseline = 'middle';
+      heightWristCtx.font = 'bold 26px sans-serif';
+      heightWristCtx.fillStyle = '#f2f8ff';
+      const label = eyeManualOffset > 0.2
+        ? (isNo ? 'SITT → STÅ +45 CM' : 'SIT → STAND +45 CM')
+        : (isNo ? 'STÅ → SITT +45 CM' : 'STAND → SIT +45 CM');
+      heightWristCtx.fillText(label, heightWristCanvas.width / 2, 50);
+      heightWristTexture.needsUpdate = true;
+    }
+
+    function toggleEyeHeightMode() {
+      setEyeManualOffset(eyeManualOffset > 0.2 ? 0 : 0.45);
+      updateEyeHeightUI();
+    }
+
     function updateEatWristButton() {
       const dict = L();
       const canEat = playerState.food > 0 && playerState.health < playerState.maxHealth;
@@ -1404,6 +1500,8 @@ const {
       horseWristCtx.fillStyle = '#fff3dc';
       horseWristCtx.fillText(isRidingHorse ? dict.horseMountBtn : dict.horseCallBtn, horseWristCanvas.width / 2, 50);
       horseWristTexture.needsUpdate = true;
+
+      updateEyeHeightUI();
     }
 
     let refreshTailorWorkshopHook = null;
