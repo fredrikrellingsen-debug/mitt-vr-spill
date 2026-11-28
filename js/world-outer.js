@@ -15,12 +15,12 @@ export function buildOuterFrontierLandmarks(ctx) {
   const { woodWallMat, roofMat, sharedDesertSandNormalTex } = M;
 
   // =========================================================================
-  // 6e-2. FIRE NYE HJØRNEBIOMER & LANDEMERKER FOR 48-TIMERS GRENSELANDSUTVIDELSE
+  // 6e-2. 8 SPREDTE REGIONALE LANDEMERKER (420–566 m FRA DUSTWOOD SENTRUM)
   // =========================================================================
-  // (1) NV Silverpine Peak & Trapper's Stone Watchtower Ruin (x = -142, z = -138)
+  // (1) NV Silverpine Peak & Trapper's Stone Watchtower Ruin (x = -390, z = -390)
   const silverpineGroup = new THREE.Group();
-  const spCenterY = getTerrainBaseHeight(-142.0, -138.0);
-  silverpineGroup.position.set(-142.0, spCenterY, -138.0);
+  const spCenterY = getTerrainBaseHeight(-390.0, -390.0);
+  silverpineGroup.position.set(-390.0, spCenterY, -390.0);
   scene.add(silverpineGroup);
 
   const spPlinth = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.4, 0.34, 12), stonePlinthMat);
@@ -68,9 +68,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.18
   });
   [
-    { x: -131.5, z: -126.5 },
-    { x: -153.5, z: -136.0 },
-    { x: -140.5, z: -151.5 }
+    { x: -379.5, z: -378.5 },
+    { x: -401.5, z: -388.0 },
+    { x: -388.5, z: -403.5 }
   ].forEach((pt, idx) => {
     const tGrp = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -112,10 +112,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     moonstoneHitMeshes.push(crystal);
   });
 
-  // (2) NØ Fort Rattlesnake i Sunscorch Badlands (x = 140, z = -132)
+  // (2) NØ Fort Rattlesnake i Sunscorch Badlands (x = 410, z = -370)
   const fortGroup = new THREE.Group();
-  const fortBaseY = getTerrainBaseHeight(140.0, -132.0);
-  fortGroup.position.set(140.0, fortBaseY, -132.0);
+  const fortBaseY = getTerrainBaseHeight(410.0, -370.0);
+  fortGroup.position.set(410.0, fortBaseY, -370.0);
   scene.add(fortGroup);
 
   // Tømmerpalisader rundt en 19m × 17m borggård med 4,8m bred åpen sørport mot Dustwood!
@@ -188,9 +188,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.34
   });
   [
-    { x: 133.8, z: -137.2 },
-    { x: 146.2, z: -136.8 },
-    { x: 140.0, z: -126.5 }
+    { x: 403.8, z: -375.2 },
+    { x: 416.2, z: -374.8 },
+    { x: 410.0, z: -364.5 }
   ].forEach((pt, idx) => {
     const sbGrp = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -232,10 +232,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     fortStrongboxHitMeshes.push(chest);
   });
 
-  // (3) SØ Brimstone Ghost Town i Devil's Basin (x = 140, z = 136)
+  // (3) SØ Brimstone Ghost Town i Devil's Basin (x = 410, z = 390)
   const brimstoneGroup = new THREE.Group();
-  const brimBaseY = getTerrainBaseHeight(140.0, 136.0);
-  brimstoneGroup.position.set(140.0, brimBaseY, 136.0);
+  const brimBaseY = getTerrainBaseHeight(410.0, 390.0);
+  brimstoneGroup.position.set(410.0, brimBaseY, 390.0);
   scene.add(brimstoneGroup);
 
   // To forfalne spøkelsesby-fasader på hver side av en åpen gate (z_local = -6.8 og +6.8)
@@ -285,9 +285,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.3
   });
   [
-    { x: 131.5, z: 133.0 },
-    { x: 148.5, z: 134.5 },
-    { x: 139.5, z: 145.5 }
+    { x: 401.5, z: 387.0 },
+    { x: 418.5, z: 388.5 },
+    { x: 409.5, z: 399.5 }
   ].forEach((pt, idx) => {
     const btGrp = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -332,10 +332,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     brimstoneTotemHitMeshes.push(emberOrb, pillar);
   });
 
-  // (4) SV Ancient Stone Circle på Thunder Plains (x = -140, z = 136)
+  // (4) SV Ancient Stone Circle på Thunder Plains (x = -400, z = 395)
   const stoneCircleGroup = new THREE.Group();
-  const scBaseY = getTerrainBaseHeight(-140.0, 136.0);
-  stoneCircleGroup.position.set(-140.0, scBaseY, 136.0);
+  const scBaseY = getTerrainBaseHeight(-400.0, 395.0);
+  stoneCircleGroup.position.set(-400.0, scBaseY, 395.0);
   scene.add(stoneCircleGroup);
 
   const monolithPillars = [];
@@ -396,7 +396,7 @@ export function buildOuterFrontierLandmarks(ctx) {
   wendigoHalo.scale.set(2.1, 2.1, 1);
   wendigoHalo.position.set(0, 1.62, 0);
   stoneCircleGroup.add(wendigoHalo);
-  const wendigoAltarWorldPos = new THREE.Vector3(-140.0, scBaseY + 1.55, 136.0);
+  const wendigoAltarWorldPos = new THREE.Vector3(-400.0, scBaseY + 1.55, 395.0);
 
   stoneCircleGroup.updateMatrixWorld(true);
   monolithPillars.forEach((mp) => pushMeasuredWorldBoxCollider(mp, 4.8, 0.04, 0.8));
@@ -413,9 +413,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.22
   });
   [
-    { x: -126.0, z: 128.0 },
-    { x: -154.0, z: 134.0 },
-    { x: -138.0, z: 151.5 }
+    { x: -386.0, z: 387.0 },
+    { x: -414.0, z: 393.0 },
+    { x: -398.0, z: 410.5 }
   ].forEach((pt, idx) => {
     const rGrp = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -459,10 +459,10 @@ export function buildOuterFrontierLandmarks(ctx) {
   // =========================================================================
   // 6e-3. FIRE NYE YTTER-LANDEMERKER + 24 SKJULTE GULL-HESTESKO (200-TIMERS SAGA)
   // =========================================================================
-  // (5) SØR: Dead Man's Oasis & Sunken Sandstone Temple (x = -6.0, z = 168.0)
+  // (5) SØR: Dead Man's Oasis & Sunken Sandstone Temple (x = -18.0, z = 420.0)
   const oasisGroup = new THREE.Group();
-  const oasisBaseY = getTerrainBaseHeight(-6.0, 168.0);
-  oasisGroup.position.set(-6.0, oasisBaseY, 168.0);
+  const oasisBaseY = getTerrainBaseHeight(-18.0, 420.0);
+  oasisGroup.position.set(-18.0, oasisBaseY, 420.0);
   scene.add(oasisGroup);
 
   const oasisPoolRim = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.5, 0.28, 18), stonePlinthMat);
@@ -530,9 +530,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.18
   });
   [
-    { x: -14.5, z: 164.0 },
-    { x: 2.8, z: 163.5 },
-    { x: -6.0, z: 178.5 }
+    { x: -26.5, z: 416.0 },
+    { x: -9.2, z: 415.5 },
+    { x: -18.0, z: 430.5 }
   ].forEach((pt, idx) => {
     const g = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -574,10 +574,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     oasisIdolHitMeshes.push(idol);
   });
 
-  // (6) NORD: Frostfang Timber Mill & Kodiak Den (x = 2.0, z = -176.0)
+  // (6) NORD: Frostfang Timber Mill & Kodiak Den (x = 14.0, z = -430.0)
   const millGroup = new THREE.Group();
-  const millBaseY = getTerrainBaseHeight(2.0, -176.0);
-  millGroup.position.set(2.0, millBaseY, -176.0);
+  const millBaseY = getTerrainBaseHeight(14.0, -430.0);
+  millGroup.position.set(14.0, millBaseY, -430.0);
   scene.add(millGroup);
 
   const millDeck = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.28, 8.6), darkWoodMat);
@@ -642,9 +642,9 @@ export function buildOuterFrontierLandmarks(ctx) {
   const millCrates = [];
   const millCrateHitMeshes = [];
   [
-    { x: -6.5, z: -168.5 },
-    { x: 9.8, z: -171.0 },
-    { x: 2.5, z: -185.5 }
+    { x: 5.5, z: -422.5 },
+    { x: 21.8, z: -425.0 },
+    { x: 14.5, z: -439.5 }
   ].forEach((pt, idx) => {
     const g = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -686,10 +686,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     millCrateHitMeshes.push(crate);
   });
 
-  // (7) ØST-SØRØST: Diablo Caldera & Obsidian Forge (x = 176.0, z = 62.0)
+  // (7) ØST-SØRØST: Diablo Caldera & Obsidian Forge (x = 480.0, z = 165.0)
   const calderaGroup = new THREE.Group();
-  const calderaBaseY = getTerrainBaseHeight(176.0, 62.0);
-  calderaGroup.position.set(176.0, calderaBaseY, 62.0);
+  const calderaBaseY = getTerrainBaseHeight(480.0, 165.0);
+  calderaGroup.position.set(480.0, calderaBaseY, 165.0);
   scene.add(calderaGroup);
 
   const lavaPoolMat = new THREE.MeshStandardMaterial({
@@ -755,9 +755,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.24
   });
   [
-    { x: 166.5, z: 56.5 },
-    { x: 184.5, z: 58.0 },
-    { x: 175.5, z: 72.5 }
+    { x: 470.5, z: 159.5 },
+    { x: 488.5, z: 161.0 },
+    { x: 479.5, z: 175.5 }
   ].forEach((pt, idx) => {
     const g = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -798,10 +798,10 @@ export function buildOuterFrontierLandmarks(ctx) {
     meteorCoreHitMeshes.push(core);
   });
 
-  // (8) VEST-NORDVEST: Raven's Roost Ghost Observatory (x = -176.0, z = -68.0)
+  // (8) VEST-NORDVEST: Raven's Roost Ghost Observatory (x = -470.0, z = -175.0)
   const observatoryGroup = new THREE.Group();
-  const obsBaseY = getTerrainBaseHeight(-176.0, -68.0);
-  observatoryGroup.position.set(-176.0, obsBaseY, -68.0);
+  const obsBaseY = getTerrainBaseHeight(-470.0, -175.0);
+  observatoryGroup.position.set(-470.0, obsBaseY, -175.0);
   scene.add(observatoryGroup);
 
   const obsDais = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.8, 0.38, 16), stonePlinthMat);
@@ -865,9 +865,9 @@ export function buildOuterFrontierLandmarks(ctx) {
     roughness: 0.14
   });
   [
-    { x: -167.5, z: -63.0 },
-    { x: -184.5, z: -65.5 },
-    { x: -175.5, z: -77.5 }
+    { x: -461.5, z: -170.0 },
+    { x: -478.5, z: -172.5 },
+    { x: -469.5, z: -184.5 }
   ].forEach((pt, idx) => {
     const g = new THREE.Group();
     const gy = getTerrainBaseHeight(pt.x, pt.z);
@@ -928,13 +928,19 @@ export function buildOuterFrontierLandmarks(ctx) {
     [92.0, -8.5], [162.5, -1.5],        // 5–6: Crimson Canyon & Deep Mine
     [-22.0, 75.2], [44.0, 73.5],        // 7–8: Southern Railway & Gorge
     [-92.0, 8.8], [-158.0, -1.5, -6.5], // 9–10: Boot Hill & Sunken Catacombs
-    [-142.0, -144.5], [-155.0, -125.0], // 11–12: NW Silverpine Peak
-    [140.0, -139.0], [148.5, -124.5],   // 13–14: NE Fort Rattlesnake
-    [133.5, 136.0], [147.0, 143.5],     // 15–16: SE Brimstone Ghost Town
-    [-140.0, 145.5], [-151.0, 127.0],   // 17–18: SW Thunder Plains & Stone Circle
-    [-6.0, 160.5], [1.5, 173.5],        // 19–20: S Dead Man's Oasis
-    [-3.5, -175.5], [8.5, -180.0],      // 21–22: N Frostfang Timber Mill
-    [170.5, 62.0], [-176.0, -61.5]      // 23–24: Diablo Caldera & Raven's Roost
+    [-390.0, -396.5], [-403.0, -377.0], // 11–12: NW Silverpine Peak
+    [410.0, -377.0], [418.5, -362.5],   // 13–14: NE Fort Rattlesnake
+    [403.5, 390.0], [417.0, 397.5],     // 15–16: SE Brimstone Ghost Town
+    [-400.0, 404.5], [-411.0, 386.0],   // 17–18: SW Thunder Plains & Stone Circle
+    [-18.0, 412.5], [-10.5, 425.5],     // 19–20: S Dead Man's Oasis
+    [8.5, -429.5], [20.5, -434.0],      // 21–22: N Frostfang Timber Mill
+    [474.5, 165.0], [-470.0, -168.5],   // 23–24: Diablo Caldera & Raven's Roost
+    [-275.0, -276.0], [290.0, -256.0],  // 25–26: Silver Creek & Copper Mesa
+    [-280.0, 276.0], [285.0, 271.0],    // 27–28: Sanctuary Springs & Ironwood Crossing
+    [-860.0, -871.0], [890.0, -831.0],  // 29–30: Frostpeak Citadel & Sunfire Canyon
+    [-880.0, 861.0], [875.0, 876.0],    // 31–32: Emerald Mirage & Ashenforge Bastion
+    [-1460.0, -310.0], [1480.0, -250.0],// 33–34: Redwood Hollow & Saltflat Station
+    [-310.0, 1480.0], [330.0, -1500.0]  // 35–36: Goldenreach Savanna & Glacier Watch
   ];
   horseshoeCoords.forEach((coord, idx) => {
     const [hx, hz, customY] = coord;
@@ -984,6 +990,18 @@ export function buildOuterFrontierLandmarks(ctx) {
   batchStaticMeshesInGroup(calderaGroup, { protectedObjects: new Set([lavaPool]) });
   batchStaticMeshesInGroup(observatoryGroup, { protectedObjects: new Set([astrolabeGroup]) });
 
+  const outerLandmarkGroups = [
+    { group: silverpineGroup, x: -390.0, z: -390.0 },
+    { group: fortGroup, x: 410.0, z: -370.0 },
+    { group: brimstoneGroup, x: 410.0, z: 390.0 },
+    { group: stoneCircleGroup, x: -400.0, z: 395.0 },
+    { group: oasisGroup, x: -18.0, z: 420.0 },
+    { group: millGroup, x: 14.0, z: -430.0 },
+    { group: calderaGroup, x: 480.0, z: 165.0 },
+    { group: observatoryGroup, x: -470.0, z: -175.0 }
+  ];
+  outerLandmarkGroups.forEach((lg) => { lg.group.visible = false; });
+
   return {
     spSignMesh, fortSignMesh, brimSignMesh, scSignMesh,
     oasisSignMesh, millSignMesh, calderaSignMesh, observatorySignMesh,
@@ -997,6 +1015,7 @@ export function buildOuterFrontierLandmarks(ctx) {
     millCrates, millCrateHitMeshes,
     meteorCores, meteorCoreHitMeshes,
     starShards, starShardHitMeshes,
-    goldenHorseshoes, goldenHorseshoeHitMeshes
+    goldenHorseshoes, goldenHorseshoeHitMeshes,
+    outerLandmarkGroups
   };
 }
