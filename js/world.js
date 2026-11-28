@@ -412,11 +412,11 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 8;
-  sunLight.shadow.camera.far = 145;
-  sunLight.shadow.camera.left = -28;
-  sunLight.shadow.camera.right = 28;
-  sunLight.shadow.camera.top = 30;
-  sunLight.shadow.camera.bottom = -28;
+  sunLight.shadow.camera.far = 118;
+  sunLight.shadow.camera.left = -24;
+  sunLight.shadow.camera.right = 24;
+  sunLight.shadow.camera.top = 26;
+  sunLight.shadow.camera.bottom = -24;
   sunLight.shadow.bias = -0.00032;
   sunLight.shadow.normalBias = 0.022;
   scene.add(sunLight);
