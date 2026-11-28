@@ -807,6 +807,53 @@ export function initWorldEntities(ctx) {
       new THREE.Vector3(-18, 0, 425.5)
     ];
 
+    // Nattmonstrene er IKKE lenger låst til Dustwood: de 8 overflate-monstrene
+    // får en dynamisk ring 22–55 m rundt spilleren, hvor enn han er på 4 km-kartet.
+    const nightRingAnchor = new THREE.Vector3(1e9, 0, 1e9);
+    function repositionNightRing(px, pz, force = false) {
+      if (!force && Math.hypot(px - nightRingAnchor.x, pz - nightRingAnchor.z) < 45) return false;
+      nightRingAnchor.set(px, 0, pz);
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.55;
+        const r = 22 + Math.random() * 33;
+        let x = THREE.MathUtils.clamp(px + Math.cos(ang) * r, -1925, 1925);
+        let z = THREE.MathUtils.clamp(pz + Math.sin(ang) * r, -1925, 1925);
+        // Aldri inne i Safe House eller for nær spilleren
+        if (Math.hypot(x - safeHouseCenterWorld.x, z - safeHouseCenterWorld.z) < 11) {
+          x += 16; z += 16;
+        }
+        const dx = x - px;
+        const dz = z - pz;
+        const d = Math.hypot(dx, dz);
+        if (d < 20) { const s = 22 / Math.max(d, 0.1); x = px + dx * s; z = pz + dz * s; }
+        nightSpawnPoints[i].set(x, getTerrainHeight(x, z), z);
+      }
+      return true;
+    }
+
+    // Sette ett enkelt monster i ringen rundt spilleren (brukes ved resirkulering)
+    function placeNightEnemyNearPlayer(enemy, index) {
+      const px = playerRig.position.x;
+      const pz = playerRig.position.z;
+      const ang = Math.random() * Math.PI * 2;
+      const r = 24 + Math.random() * 29;
+      let x = THREE.MathUtils.clamp(px + Math.cos(ang) * r, -1925, 1925);
+      let z = THREE.MathUtils.clamp(pz + Math.sin(ang) * r, -1925, 1925);
+      if (Math.hypot(x - safeHouseCenterWorld.x, z - safeHouseCenterWorld.z) < 11) { x += 16; z += 16; }
+      const y = getTerrainHeight(x, z);
+      nightSpawnPoints[index].set(x, y, z);
+      enemy.group.position.set(x, y, z);
+      enemy.group.rotation.set(0, 0, 0);
+      enemy.group.scale.setScalar(1);
+      enemy.group.visible = true;
+      enemy.wanderTarget.set(x, y, z);
+      enemy.lostTrail = false;
+      enemy.hidingTimer = 0;
+      enemy.attackCooldown = 1.1 + Math.random() * 0.5;
+      faceToward(enemy.group, px, pz);
+      setEntityAnimation(enemy, 'Idle');
+    }
+
     function chooseNightWanderAwayTarget(enemy) {
       const awayX = enemy.group.position.x - safeHouseCenterWorld.x;
       const awayZ = enemy.group.position.z - safeHouseCenterWorld.z;
@@ -815,8 +862,8 @@ export function initWorldEntities(ctx) {
         : (Math.random() * Math.PI * 2);
       const spreadAngle = baseAngle + (Math.random() - 0.5) * 1.45;
       const dist = 34 + Math.random() * 26;
-      const tx = THREE.MathUtils.clamp(safeHouseCenterWorld.x + Math.cos(spreadAngle) * dist, -205, 205);
-      const tz = THREE.MathUtils.clamp(safeHouseCenterWorld.z + Math.sin(spreadAngle) * dist, -205, 205);
+      const tx = THREE.MathUtils.clamp(enemy.group.position.x + Math.cos(spreadAngle) * dist, -1925, 1925);
+      const tz = THREE.MathUtils.clamp(enemy.group.position.z + Math.sin(spreadAngle) * dist, -1925, 1925);
       enemy.wanderTarget.set(tx, 0, tz);
     }
 
@@ -1245,6 +1292,9 @@ export function initWorldEntities(ctx) {
     }
 
     function spawnNightEnemies() {
+      // Oppdater den dynamiske ringen først slik at alle overflate-monstre
+      // dukker opp 22–55 m fra spilleren, uansett hvor han befinner seg.
+      repositionNightRing(playerRig.position.x, playerRig.position.z, true);
       nightEnemies.forEach((enemy, index) => {
         if (enemy.isCatacombGuardian || enemy.isAlwaysActiveSurface) return;
         const point = nightSpawnPosition.copy(nightSpawnPoints[index]);
@@ -1260,8 +1310,8 @@ export function initWorldEntities(ctx) {
           point.z = playerRig.position.z + dz * scale;
         }
 
-        point.x = THREE.MathUtils.clamp(point.x, -205, 205);
-        point.z = THREE.MathUtils.clamp(point.z, -205, 205);
+        point.x = THREE.MathUtils.clamp(point.x, -1925, 1925);
+        point.z = THREE.MathUtils.clamp(point.z, -1925, 1925);
         point.y = getTerrainHeight(point.x, point.z);
 
         enemy.maxHp = Math.round((enemy.baseHp || 3) * getPrestigeHpMult());
@@ -2361,6 +2411,20 @@ export function initWorldEntities(ctx) {
     }
 
     function updateNightEnemies(dt) {
+      // STRENG DAGREGEL: når det ikke er natt, skal ingen overflate-nattmonster
+      // være synlig eller aktiv. Dette er selvreparerende hver frame, uansett
+      // hvordan isNight ble endret (klokke, toggle, oppdrag eller teleport).
+      if (!S.isNight) {
+        for (let n = 0; n < nightEnemies.length; n++) {
+          const e = nightEnemies[n];
+          if (e.isCatacombGuardian || e.isAlwaysActiveSurface) continue;
+          if (e.group.visible || e.alive) {
+            e.burning = true;
+            if (!(e.burnTimer > 0)) e.burnTimer = 0.6;
+            e.attackCooldown = 999;
+          }
+        }
+      }
       for (let index = 0; index < nightEnemies.length; index++) {
         const enemy = nightEnemies[index];
         const isCatacomb = !!enemy.isCatacombGuardian;
@@ -2440,6 +2504,18 @@ export function initWorldEntities(ctx) {
         }
 
         if (!enemy.alive) continue;
+
+        // Spilleren kan ri fra monstrene. Når et nattmonster er mer enn 85 m
+        // unna, flyttes det stille inn i ringen foran spilleren igjen – slik at
+        // det alltid er ekte nattmonstre også 1 200 m ute i ødemarken.
+        if (!isCatacomb && !isAlwaysSurface && S.isNight && !S.playerHiddenStatus) {
+          const rdx = enemy.group.position.x - playerRig.position.x;
+          const rdz = enemy.group.position.z - playerRig.position.z;
+          if (rdx * rdx + rdz * rdz > 7225) {
+            placeNightEnemyNearPlayer(enemy, index);
+            continue;
+          }
+        }
 
         // Sølv-armbrøst brannskade over tid
         if (enemy.igniteTimer > 0) {
@@ -2585,8 +2661,8 @@ export function initWorldEntities(ctx) {
         }
 
         pushOutOfHidingZone(enemy.group, NIGHT_RADIUS);
-        enemy.group.position.x = THREE.MathUtils.clamp(enemy.group.position.x, -1172, 1172);
-        enemy.group.position.z = THREE.MathUtils.clamp(enemy.group.position.z, -1172, 1172);
+        enemy.group.position.x = THREE.MathUtils.clamp(enemy.group.position.x, -1925, 1925);
+        enemy.group.position.z = THREE.MathUtils.clamp(enemy.group.position.z, -1925, 1925);
         resolveWallCollisions(enemy.group.position, NIGHT_RADIUS, true);
         pushOutOfHidingZone(enemy.group, NIGHT_RADIUS);
 
@@ -3266,6 +3342,7 @@ export function initWorldEntities(ctx) {
     resetBanditsForDay,
     spawnNightEnemies,
     startNightEnemiesBurning,
+    repositionNightRing,
     updateDeer,
     updateWolves,
     updateBears,

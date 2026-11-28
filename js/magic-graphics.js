@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { registerGroundSurface } from './world.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -350,6 +351,8 @@ export function initMagicalGraphicsAndContinent(ctx) {
       outerGeo.setIndex(filtered);
     }
     outerGeo.computeVertexNormals();
+    // Registrer ytterkontinentets eksakte flate (spørres bare utenfor ±460 m)
+    registerGroundSurface(outerGeo, 4240, 4240, 180, 180, 0, 0, 456);
 
     const outerTerrainMesh = new THREE.Mesh(outerGeo, W.desertGroundMat);
     outerTerrainMesh.receiveShadow = true;

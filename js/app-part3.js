@@ -1340,6 +1340,12 @@
         else if (callHorseHook) callHorseHook();
         return true;
       }
+      // Stå/Sitt-kalibrering (+45 cm) – egen knapp nederst på håndleddet
+      if (typeof heightWristButton !== 'undefined' && uiRaycaster.intersectObject(heightWristButton, false).length > 0) {
+        toggleEyeHeightMode();
+        playQuestSelectSound();
+        return true;
+      }
       // I VR: klikk direkte på selve wristBoard når intet oppdrag er aktivt for å starte neste oppdrag med én gang!
       if (!activeQuest && uiRaycaster.intersectObject(wristBoard, false).length > 0) {
         acceptOrCycleBoardQuest();
@@ -1554,6 +1560,7 @@
       resetBanditsForDay,
       spawnNightEnemies,
       startNightEnemiesBurning,
+      repositionNightRing,
       updateDeer,
       updateWolves,
       updateBears,
@@ -2370,6 +2377,9 @@
       }
       camera.position.set(0, 1.65, 0);
       camera.rotation.set(0, 0, 0);
+      updateEyeHeight(true);
+      setTimeout(() => updateEyeHeight(true), 800);
+      setTimeout(() => updateEyeHeight(true), 2500);
       if (shopAndCameraSystem) shopAndCameraSystem.applyCameraAndWeaponVisibility();
     });
     renderer.xr.addEventListener('sessionend', () => {
@@ -2499,6 +2509,311 @@
     const visualAuditStats = { pbrScanned: 0, colorSpaceFixed: 0, anisotropyFixed: 0, organicMaterialsFixed: 0, metalMaterialsKept: 0, groundChecked: 0, groundFloating: 0, groundSunk: 0, groundFixed: 0, groundSamples: [] };
     normalizePBRMaterials({ scene, renderer, protectedObjects: perfProtectedObjects, stats: visualAuditStats });
     auditGrounding({ scene, getTerrainHeight, protectedObjects: perfProtectedObjects, stats: visualAuditStats, fix: false });
+
+    // --- 10c-2. AUTOMATISK SOLIDGEOMETRI OVER HELE KARTET ---
+    // Ytterbyene, citadellene og store klipper/vogner manglet kollisjonsbokser.
+    // Her genereres AABB-er for alle faste konstruksjoner som ikke allerede er
+    // dekket av en håndlaget kollider (slik at døråpninger og møbler er urørt).
+    const autoColliders = { added: 0, candidates: 0, covered: 0, debug: [] };
+    function generateWorldCollidersLegacy() {
+      const box = new THREE.Box3();
+      const center = new THREE.Vector3();
+      let added = 0;
+      let candidates = 0;
+      let covered = 0;
+      autoColliders.debug = [];
+      scene.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!o.geometry) return;
+        if (perfProtectedObjects.has(o)) return;
+        const m = o.material;
+        if (!m || Array.isArray(m)) return;
+        if (m.transparent || m.alphaTest > 0 || m.isShaderMaterial) return;
+        if (o.userData && (o.userData.mergedChunk || o.userData.neverBatch)) return;
+        box.setFromObject(o);
+        if (box.isEmpty()) return;
+        const h = box.max.y - box.min.y;
+        const w = box.max.x - box.min.x;
+        const d = box.max.z - box.min.z;
+        // Tynne veggpaneler er typisk 0,2–0,4 m dype – derfor ser vi på
+        // grunnflatens areal og høyde, ikke på hver enkelt side.
+        const minSide = Math.min(w, d);
+        const maxSide = Math.max(w, d);
+        // Terreng, fjellmassiv og himmel er ikke «konstruksjoner» – og en boks
+        // rundt dem ville dekket hele kartet og blokkert all videre generering.
+        if (maxSide > 60 || w * d > 2500 || h > 26) return;
+        // Ytterbyene er bygget av enkeltplanker, ikke store veggpaneler. Derfor
+        // tar vi med alt som er minst knehøyt og har litt grunnflate – døråpninger
+        // er fysiske hull mellom plankene og blir stående åpne.
+        if (h < 0.8 || maxSide < 0.4) return;
+        if (w * d < 0.12) return;
+        if (h < minSide * 0.35) return;                      // flate plater, dekk og tak
+        if (box.max.y < 0.4) return;                        // under bakken
+        candidates++;
+        box.getCenter(center);
+        if (autoColliders.debug && autoColliders.debug.length < 10) {
+          autoColliders.debug.push([Math.round(center.x), Math.round(center.y), Math.round(center.z), Math.round(w), Math.round(h), Math.round(d)]);
+        }
+        if (isPointInAnyCollider(center.x, center.y, center.z)) { covered++; return; }
+        addWorldWallCollider(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, box.min.y);
+        added++;
+      });
+      autoColliders.added = added;
+      autoColliders.candidates = candidates;
+      autoColliders.covered = covered;
+      return autoColliders;
+    }
+    // Rutenett-vokselisering: ytterbyene er bygget av enkeltplanker, så én boks
+    // per mesh treffer nesten ingenting. Her males alle veggflater inn i 3 m
+    // ruter, og hver rute uten en håndlaget kollider får én solid boks.
+    // Døråpninger er tomme ruter og blir stående åpne.
+    function generateWorldColliders() {
+      const CELL = 3;
+      const box = new THREE.Box3();
+      const cells = new Map();
+      let candidates = 0;
+      autoColliders.debug = [];
+
+      scene.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (!o.geometry) return;
+        if (perfProtectedObjects.has(o)) return;
+        const m = o.material;
+        if (!m || Array.isArray(m)) return;
+        if (m.transparent || m.alphaTest > 0 || m.isShaderMaterial) return;
+        if (o.userData && (o.userData.mergedChunk || o.userData.neverBatch)) return;
+        box.setFromObject(o);
+        if (box.isEmpty()) return;
+        const h = box.max.y - box.min.y;
+        const w = box.max.x - box.min.x;
+        const d = box.max.z - box.min.z;
+        if (h < 1.0 || h > 26) return;
+        if (Math.max(w, d) > 60 || w * d > 2500) return;
+        if (w * d < 0.15) return;
+        candidates++;
+        const x0 = Math.floor(box.min.x / CELL);
+        const x1 = Math.floor(box.max.x / CELL);
+        const z0 = Math.floor(box.min.z / CELL);
+        const z1 = Math.floor(box.max.z / CELL);
+        if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return;
+        for (let cx = x0; cx <= x1; cx++) {
+          for (let cz = z0; cz <= z1; cz++) {
+            const key = cx + ':' + cz;
+            const e = cells.get(key);
+            if (!e) cells.set(key, { cx, cz, minY: box.min.y, maxY: box.max.y });
+            else {
+              if (box.min.y < e.minY) e.minY = box.min.y;
+              if (box.max.y > e.maxY) e.maxY = box.max.y;
+            }
+          }
+        }
+      });
+
+      const existing = [];
+      for (let i = 0; i < wallColliders.length; i++) {
+        const c = wallColliders[i];
+        const cs = c.group ? c.cos : 1;
+        const sn = c.group ? c.sin : 0;
+        const ox = c.group ? c.ox : 0;
+        const oz = c.group ? c.oz : 0;
+        const xs = [];
+        const zs = [];
+        const corners = [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]];
+        for (let k = 0; k < 4; k++) {
+          xs.push(ox + corners[k][0] * cs + corners[k][1] * sn);
+          zs.push(oz - corners[k][0] * sn + corners[k][1] * cs);
+        }
+        existing.push({
+          minX: Math.min(xs[0], xs[1], xs[2], xs[3]), maxX: Math.max(xs[0], xs[1], xs[2], xs[3]),
+          minZ: Math.min(zs[0], zs[1], zs[2], zs[3]), maxZ: Math.max(zs[0], zs[1], zs[2], zs[3]),
+        });
+      }
+
+      // Håndlagde kollidergrupper (Saloon, Skredder, Våpensmed, Safe House) har
+      // egne døråpninger. Alle ruter inne i deres fotavtrykk hoppes over, slik
+      // at automatiken aldri murer igjen en dør.
+      const handledBoxes = [];
+      const byGroup = new Map();
+      for (let i = 0; i < wallColliders.length; i++) {
+        const c = wallColliders[i];
+        if (!c.group) continue;
+        let b = byGroup.get(c.group);
+        if (!b) { b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }; byGroup.set(c.group, b); }
+        const cs = c.cos, sn = c.sin, ox = c.ox, oz = c.oz;
+        const corners = [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]];
+        for (let k = 0; k < 4; k++) {
+          const wx = ox + corners[k][0] * cs + corners[k][1] * sn;
+          const wz = oz - corners[k][0] * sn + corners[k][1] * cs;
+          if (wx < b.minX) b.minX = wx;
+          if (wx > b.maxX) b.maxX = wx;
+          if (wz < b.minZ) b.minZ = wz;
+          if (wz > b.maxZ) b.maxZ = wz;
+        }
+      }
+      for (const b of byGroup.values()) handledBoxes.push(b);
+      const HAND = [saloonBuilding, tailorBuilding, gunsmithBuilding, safeHouseBuilding, homesteadBuilding].filter(Boolean);
+      for (let i = 0; i < HAND.length; i++) {
+        const bb = new THREE.Box3().setFromObject(HAND[i]);
+        if (!bb.isEmpty()) handledBoxes.push({ minX: bb.min.x - 1.5, maxX: bb.max.x + 1.5, minZ: bb.min.z - 1.5, maxZ: bb.max.z + 1.5 });
+      }
+
+      let added = 0;
+      let covered = 0;
+      for (const e of cells.values()) {
+        const minX = e.cx * CELL;
+        const maxX = minX + CELL;
+        const minZ = e.cz * CELL;
+        const maxZ = minZ + CELL;
+        // Dustwood sentrum har allerede håndlagde, dør-tilpassede kollidere.
+        // Auto-generering der ville bare murer igjen døråpningene.
+        if (Math.hypot(minX + CELL * 0.5, minZ + CELL * 0.5) < 60) continue;
+        let isCovered = false;
+        for (let i = 0; i < handledBoxes.length; i++) {
+          const hb = handledBoxes[i];
+          if (minX >= hb.minX - 1 && maxX <= hb.maxX + 1 && minZ >= hb.minZ - 1 && maxZ <= hb.maxZ + 1) { isCovered = true; break; }
+        }
+        for (let i = 0; !isCovered && i < existing.length; i++) {
+          const x = existing[i];
+          const ox = Math.max(0, Math.min(maxX, x.maxX) - Math.max(minX, x.minX));
+          const oz = Math.max(0, Math.min(maxZ, x.maxZ) - Math.max(minZ, x.minZ));
+          if (ox * oz > CELL * CELL * 0.55) { isCovered = true; break; }
+        }
+        if (isCovered) { covered++; continue; }
+        addWorldWallCollider(minX, maxX, minZ, maxZ, e.maxY, Math.max(e.minY, e.maxY - 24));
+        added++;
+      }
+
+      autoColliders.added = added;
+      autoColliders.candidates = candidates;
+      autoColliders.covered = covered;
+      autoColliders.cells = cells.size;
+      return autoColliders;
+    }
+
+    // Ytterbyene bygges lazily når spilleren nærmer seg. Derfor kjøres
+    // generatoren på nytt med jevne mellomrom, men bare over synlige objekter
+    // og bare for meshes vi ikke har sett før (WeakSet). Koster ~1 ms.
+    const colliderSeenMeshes = new WeakSet();
+    // Fotavtrykket til alle bygg som allerede har håndlagde kollidere (med
+    // døråpninger). Ingenting innenfor disse boksene får auto-kollider.
+    function computeHandledBuildingBoxes() {
+      const boxes = [];
+      const byGroup = new Map();
+      for (let i = 0; i < wallColliders.length; i++) {
+        const c = wallColliders[i];
+        if (!c.group) continue;
+        let b = byGroup.get(c.group);
+        if (!b) { b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }; byGroup.set(c.group, b); }
+        const cs = c.cos, sn = c.sin, ox = c.ox, oz = c.oz;
+        const corners = [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]];
+        for (let k = 0; k < 4; k++) {
+          const wx = ox + corners[k][0] * cs + corners[k][1] * sn;
+          const wz = oz - corners[k][0] * sn + corners[k][1] * cs;
+          if (wx < b.minX) b.minX = wx;
+          if (wx > b.maxX) b.maxX = wx;
+          if (wz < b.minZ) b.minZ = wz;
+          if (wz > b.maxZ) b.maxZ = wz;
+        }
+      }
+      for (const b of byGroup.values()) boxes.push(b);
+      return boxes;
+    }
+    const handledBuildingBoxes = computeHandledBuildingBoxes();
+    // I tillegg: de fem håndbygde husene (Saloon, Skredder, Våpensmed, Safe House,
+    // Homestead) har egne døråpninger i kollisjonsdataene. Ingen auto-kollider får
+    // legges innenfor deres fotavtrykk + 1,5 m, uansett hva kollisjonslisten sier.
+    const HAND_BUILT = [saloonBuilding, tailorBuilding, gunsmithBuilding, safeHouseBuilding, homesteadBuilding].filter(Boolean);
+    const handBuiltBoxes = [];
+    for (let i = 0; i < HAND_BUILT.length; i++) {
+      const b = new THREE.Box3().setFromObject(HAND_BUILT[i]);
+      if (b.isEmpty()) continue;
+      handBuiltBoxes.push({ minX: b.min.x - 1.5, maxX: b.max.x + 1.5, minZ: b.min.z - 1.5, maxZ: b.max.z + 1.5 });
+    }
+    for (let i = 0; i < handledBuildingBoxes.length; i++) handBuiltBoxes.push(handledBuildingBoxes[i]);
+    function insideHandledBuilding(minX, minZ, maxX, maxZ) {
+      for (let i = 0; i < handBuiltBoxes.length; i++) {
+        const b = handBuiltBoxes[i];
+        if (minX >= b.minX - 1 && maxX <= b.maxX + 1 && minZ >= b.minZ - 1 && maxZ <= b.maxZ + 1) return true;
+      }
+      return false;
+    }
+
+    function generateWorldCollidersIncremental() {
+      const CELL = 3;
+      const box = new THREE.Box3();
+      let added = 0;
+      const visit = (o) => {
+        if (!o.visible) return;
+        if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) {
+          const m = o.material;
+          if (o.geometry && m && !Array.isArray(m) && !m.transparent && m.alphaTest <= 0 && !m.isShaderMaterial &&
+              !perfProtectedObjects.has(o) && !colliderSeenMeshes.has(o) &&
+              !(o.userData && (o.userData.mergedChunk || o.userData.neverBatch))) {
+            colliderSeenMeshes.add(o);
+            box.setFromObject(o);
+            if (!box.isEmpty()) {
+              const h = box.max.y - box.min.y;
+              const w = box.max.x - box.min.x;
+              const d = box.max.z - box.min.z;
+              if (h >= 1.0 && h <= 26 && Math.max(w, d) <= 60 && w * d <= 2500 && w * d >= 0.15) {
+                const x0 = Math.floor(box.min.x / CELL), x1 = Math.floor(box.max.x / CELL);
+                const z0 = Math.floor(box.min.z / CELL), z1 = Math.floor(box.max.z / CELL);
+                if ((x1 - x0 + 1) * (z1 - z0 + 1) <= 400) {
+                  const cx = (x0 + x1) / 2 * CELL;
+                  const cz = (z0 + z1) / 2 * CELL;
+                  if (Math.hypot(cx, cz) >= 60 &&
+                      !insideHandledBuilding(x0 * CELL, z0 * CELL, x1 * CELL + CELL, z1 * CELL + CELL) &&
+                      !isPointInAnyCollider(cx, box.min.y + 0.6, cz)) {
+                    for (let gx = x0; gx <= x1; gx++) {
+                      for (let gz = z0; gz <= z1; gz++) {
+                        addWorldWallCollider(gx * CELL, gx * CELL + CELL, gz * CELL, gz * CELL + CELL, box.max.y, box.min.y);
+                        added++;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        const kids = o.children;
+        for (let i = 0; i < kids.length; i++) visit(kids[i]);
+      };
+      for (let i = 0; i < scene.children.length; i++) visit(scene.children[i]);
+      autoColliders.incremental = (autoColliders.incremental || 0) + added;
+      return added;
+    }
+    generateWorldColliders();
+    generateWorldCollidersIncremental();
+    const autoColliderCount = autoColliders.added;
+    rebuildColliderGrid();
+
+    let colliderGenTimer = 3.0;
+
+    // --- 10d. Dynamic World Director: dagtrusler + reise-hendelser ---
+    const worldDirector = createWorldDirector({
+      playerRig,
+      camera,
+      getTerrainHeight,
+      getLang: () => currentLang,
+      banditList,
+      wolfList,
+      bearList,
+      horseEntity,
+      scene,
+      smokeTexture: M.sharedSmokePuffTex,
+      safeHouseCenter: safeHouseCenterWorld,
+      showToast: (text, dur) => showFrontierToast(text, dur),
+      callHorse: () => { if (typeof callHorseHook === 'function') callHorseHook(); },
+      grantSupplyCache() {
+        playerState.gold += 12;
+        playerState.food += 1;
+        playerState.dynamite += 1;
+        updateStatusUI();
+        playCollectSound();
+        showFrontierToast(currentLang === 'no' ? 'FORSNINGSKISTE: +12 gull, +1 mat, +1 dynamitt' : 'SUPPLY CACHE: +12 gold, +1 food, +1 dynamite', 4.0);
+      }
+    });
 
     const perfCreatureArrays = [deerList, wolfList, bearList, banditList, nightEnemies, bossEnemy ? [bossEnemy] : [], horseEntity ? [horseEntity] : []];
     const perfOptimizer = createPerformanceOptimizer({
@@ -2770,14 +3085,35 @@
         if (targetResetTimer <= 0) resetTargets();
       }
 
+      // Ekte øyehøyde: 1,68 m i VR (auto-kalibrert for sittende spill), 1,70 m
+      // på PC og 2,45 m på hesteryggen. Kjøres rett før render slik at
+      // tredjepersons-kameraet ikke overstyrer den.
+      updateEyeHeight(renderer.xr.isPresenting);
+
       if (updateWorldPerformanceAndLights) {
         updateWorldPerformanceAndLights(playerRig.position);
       }
 
-      // Avstandsculling av fiender/dyr (>95 m i VR) og ferdig-mergede sektorklynger.
+      // Avstandsculling av fiender/dyr og ferdig-mergede sektorklynger.
       // Throttlet internt, og allokerer ingenting.
       if (perfOptimizer) {
         perfOptimizer.update(playerRig.position, renderer.xr.isPresenting);
+      }
+
+      // Dynamic World Director: dagtrusler i ring rundt spilleren og
+      // reise-hendelser mellom quests. Nattmonstrene holder seg selv i ring.
+      if (worldDirector) {
+        worldDirector.update(playerRig.position.x, playerRig.position.y, playerRig.position.z, isNight, playerHiddenStatus, dt);
+      }
+      if (isNight) {
+        repositionNightRing(playerRig.position.x, playerRig.position.z);
+      }
+
+      // Nye (lazily bygde) ytterbyer får kollisjon noen ganger i sekundet.
+      colliderGenTimer -= dt;
+      if (colliderGenTimer <= 0) {
+        colliderGenTimer = 1.0;
+        if (generateWorldCollidersIncremental() > 0) rebuildColliderGrid();
       }
 
       // Dynamisk skyggekart-oppdatering (lettvekts i Meta Quest VR for 72–90 FPS!)
@@ -2850,7 +3186,10 @@
       frontierExpansion,
       magicGraphics,
       perfOptimizer,
+      worldDirector,
       visualAuditStats,
+      autoColliderCount,
+      autoColliders,
       collectedWaystoneIds,
       playerState,
       storyState,
@@ -2903,6 +3242,21 @@
       },
       getPlayerRadius() {
         return PLAYER_RADIUS;
+      },
+      testPointCollider(x, y, z) {
+        return isPointInAnyCollider(x, y, z);
+      },
+      updateEyeHeight(isXR) {
+        updateEyeHeight(isXR);
+      },
+      setEyeManualOffset(v) {
+        setEyeManualOffset(v);
+      },
+      getEyeState() {
+        return { manual: eyeManualOffset, compensation: eyeHeightCompensation, measured: measuredHeadHeight };
+      },
+      isNightNow() {
+        return isNight;
       },
       toggleHorseMount() {
         return toggleHorseMount();

@@ -21,6 +21,66 @@ export function applySkyShaderParams(skyObj, nightAmt, outSunDir) {
   uniforms.sunPosition.value.copy(outSunDir);
 }
 
+// =========================================================================
+// BAKKE-SAMPLER: den analytiske høyden og den faktiske mesh-flaten er ikke
+// identiske, fordi terrenget er et rutenett (6,4 m / 23,5 m celler) som
+// interpolerer lineært mellom hjørnene. Her registreres den EKSAKTE triangulerte
+// flaten til både det indre terrenget og ytterkontinentet, slik at
+// getTerrainHeight() alltid svarer med samme høyde som det som faktisk tegnes.
+// =========================================================================
+const groundSurfaces = [];
+
+export function registerGroundSurface(geometry, width, depth, segX, segZ, centerX = 0, centerZ = 0, holeHalf = 0) {
+  if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
+  const pos = geometry.attributes.position;
+  const nx = segX + 1;
+  const nz = segZ + 1;
+  if (pos.count < nx * nz) return;
+  const heights = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      heights[j * nx + i] = pos.getY(j * nx + i);
+    }
+  }
+  groundSurfaces.push({
+    heights, nx, nz, segX, segZ, holeHalf,
+    minX: centerX - width * 0.5, minZ: centerZ - depth * 0.5,
+    dx: width / segX, dz: depth / segZ,
+  });
+  // Sorter slik at det mest detaljerte (innerste) terrenget spørres først.
+  groundSurfaces.sort((a, b) => (a.dx * a.dz) - (b.dx * b.dz));
+}
+
+export function sampleGroundSurface(x, z) {
+  let best = null;
+  for (let s = 0; s < groundSurfaces.length; s++) {
+    const g = groundSurfaces[s];
+    // Ytterkontinentet har et utskåret hull rundt Dustwood – der tegnes den
+    // ikke, og skal derfor ikke gi høyde heller.
+    if (g.holeHalf > 0 && Math.abs(x) < g.holeHalf && Math.abs(z) < g.holeHalf) continue;
+    const fx = (x - g.minX) / g.dx;
+    const fz = (z - g.minZ) / g.dz;
+    if (fx < 0 || fz < 0 || fx >= g.segX || fz >= g.segZ) continue;
+    const i = fx | 0;
+    const j = fz | 0;
+    const u = fx - i;
+    const v = fz - j;
+    const h00 = g.heights[j * g.nx + i];
+    const h10 = g.heights[j * g.nx + i + 1];
+    const h01 = g.heights[(j + 1) * g.nx + i];
+    const h11 = g.heights[(j + 1) * g.nx + i + 1];
+    // PlaneGeometry deler hver rute langs diagonalen (i,j+1)-(i+1,j):
+    // u + v <= 1 er den ene trekanten, ellers den andre. Barysentrisk = eksakt.
+    const y = (u + v <= 1)
+      ? h00 + (h10 - h00) * u + (h01 - h00) * v
+      : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+    // I sømbeltet mellom indre- og ytterterrenget ligger begge flatene oppå
+    // hverandre. Raycast treffer den øverste – derfor returnerer vi max().
+    if (best === null || y > best) best = y;
+  }
+  return best;
+}
+
 export function getTerrainBaseHeight(x, z) {
   const cheb = Math.max(Math.abs(x), Math.abs(z));
   // Dustwood Town i sentrum (x: -24..24, z: -24..24) holdes 100 % flatt på y = 0
@@ -280,7 +340,10 @@ export function getTerrainHeight(x, z, refY = 0) {
   if (refY < -1.8 && x >= -172.5 && x <= -133.5 && z >= -14.0 && z <= 11.0) {
     return -6.5;
   }
-  const baseH = getTerrainBaseHeight(x, z);
+  // Bruk den faktiske, triangulerte mesh-flaten når den er registrert – da står
+  // spilleren og alle rekvisitter på nøyaktig det som tegnes (0 avvik).
+  const sampledH = sampleGroundSurface(x, z);
+  const baseH = sampledH !== null ? sampledH : getTerrainBaseHeight(x, z);
   // Trebroen over elveleiet i Whispering Woods (x = -2.05..+2.05, z = -84.0..-72.0)
   if (Math.abs(x) <= 2.05 && z >= -84.0 && z <= -72.0) {
     return Math.max(baseH, getBridgeDeckY(z));
@@ -456,6 +519,8 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
       desertGroundGeo.setIndex(filtered);
     }
     desertGroundGeo.computeVertexNormals();
+    // Registrer den eksakte flaten slik at getTerrainHeight matcher mesh-en 1:1
+    registerGroundSurface(desertGroundGeo, 920, 920, 144, 144, 0, 0);
   }
 
   const desertGroundMat = new THREE.MeshStandardMaterial({
