@@ -2495,6 +2495,11 @@
       if (PERF_MERGE_SKIP_NAMES[child.name]) continue;
       perfMergeTargets.push({ group: child, sectorSize: 64, name: child.name || '' });
     }
+    // --- 10c. Visuell normalisering: fargestandard, anisotropi, anti-plast og bakke-audit ---
+    const visualAuditStats = { pbrScanned: 0, colorSpaceFixed: 0, anisotropyFixed: 0, organicMaterialsFixed: 0, metalMaterialsKept: 0, groundChecked: 0, groundFloating: 0, groundSunk: 0, groundFixed: 0, groundSamples: [] };
+    normalizePBRMaterials({ scene, renderer, protectedObjects: perfProtectedObjects, stats: visualAuditStats });
+    auditGrounding({ scene, getTerrainHeight, protectedObjects: perfProtectedObjects, stats: visualAuditStats, fix: false });
+
     const perfCreatureArrays = [deerList, wolfList, bearList, banditList, nightEnemies, bossEnemy ? [bossEnemy] : [], horseEntity ? [horseEntity] : []];
     const perfOptimizer = createPerformanceOptimizer({
       scene,
@@ -2845,6 +2850,7 @@
       frontierExpansion,
       magicGraphics,
       perfOptimizer,
+      visualAuditStats,
       collectedWaystoneIds,
       playerState,
       storyState,
@@ -2897,5 +2903,11 @@
       },
       getPlayerRadius() {
         return PLAYER_RADIUS;
+      },
+      toggleHorseMount() {
+        return toggleHorseMount();
+      },
+      isRidingHorse() {
+        return isRidingHorse;
       }
     };
