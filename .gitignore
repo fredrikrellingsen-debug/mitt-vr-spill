@@ -11,3 +11,6 @@ node_modules/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Lokal audit-/målehjelp (CDP-skript, skjermbilder, rå JSON) – ikke en del av spillet
+_audit/

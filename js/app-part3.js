@@ -108,8 +108,8 @@
         scene.fog.color.lerp(bloodFogColor, currentBloodMoonBlend * 0.78);
       }
       const vrFog = !!(renderer && renderer.xr && renderer.xr.isPresenting);
-      scene.fog.near = THREE.MathUtils.lerp(vrFog ? 105 : 145, 28, night);
-      scene.fog.far = THREE.MathUtils.lerp(vrFog ? 720 : 2450, vrFog ? 340 : 420, night);
+      scene.fog.near = THREE.MathUtils.lerp(vrFog ? 70 : 145, 24, night);
+      scene.fog.far = THREE.MathUtils.lerp(vrFog ? 390 : 2450, vrFog ? 250 : 420, night);
 
       // Kinematisk Golden Hour-lys med kjølige blå-lilla skygger (HemisphereLight)
       hemiLight.color.copy(dayHemiSkyColor).lerp(nightHemiSkyColor, night);
@@ -2360,11 +2360,13 @@
       if (renderer.xr.setFoveation) {
         try { renderer.xr.setFoveation(1.0); } catch (_) {}
       }
-      camera.far = 760;
+      // Meta Quest: 420 m synsgrense, med tåken trukket inn til 390 m slik at
+      // kuttet alltid ligger inne i disen – ingenting «popper» inn eller ut.
+      camera.far = 420;
       camera.updateProjectionMatrix();
       if (scene.fog) {
-        scene.fog.near = 105;
-        scene.fog.far = 720;
+        scene.fog.near = 70;
+        scene.fog.far = 390;
       }
       camera.position.set(0, 1.65, 0);
       camera.rotation.set(0, 0, 0);
@@ -2436,6 +2438,90 @@
         resolveWallCollisions(deer.group.position, DEER_RADIUS, true);
       }
     }
+
+    // =========================================================================
+    // 10b. META QUEST-YTELSE: kontaktskygger instansieres, statisk geometri slås
+    // sammen per materiale/sektor, småting slutter å kaste skygge, og fiender,
+    // dyr og ferdig-mergede sektorklynger cullers på avstand (0 allokeringer/frame).
+    // Alle interaktive objekter (skilter, butikknapper, dører, raycast-mål)
+    // beskyttes eksplisitt slik at butikk, quest-tavle og Safe House virker som før.
+    // =========================================================================
+    const perfProtectedObjects = new Set();
+    const addPerfProtected = (value) => {
+      if (!value) return;
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++) {
+          if (value[i]) perfProtectedObjects.add(value[i]);
+        }
+        return;
+      }
+      perfProtectedObjects.add(value);
+    };
+    addPerfProtected(tailorButtonMeshes);
+    addPerfProtected(tailorBlockHitMeshes);
+    addPerfProtected(gunsmithButtonMeshes);
+    addPerfProtected(gunsmithBlockHitMeshes);
+    addPerfProtected(homesteadButtonMeshes);
+    addPerfProtected(homesteadBlockHitMeshes);
+    addPerfProtected(saloonQuestButtonMeshes);
+    addPerfProtected(saloonQuestBlockMeshes);
+    addPerfProtected(worldLangButtonMeshes);
+    addPerfProtected(safeHouseDoorHitMeshes);
+    addPerfProtected(sheriffHitMeshes);
+    addPerfProtected(safeHouseDoorPivot);
+    addPerfProtected(saloonQuestAnchorMesh);
+    addPerfProtected(tailorCounterMesh);
+    addPerfProtected(gunsmithCounterMesh);
+    addPerfProtected(homesteadCounterMesh);
+    addPerfProtected(homesteadWindmillWheel);
+    addPerfProtected(mineGroup);
+    addPerfProtected(mineMapPickup && mineMapPickup.hitMesh);
+    addPerfProtected(hellfirePickup && hellfirePickup.orb);
+    if (typeof goldHitMeshes !== 'undefined') addPerfProtected(goldHitMeshes);
+    if (typeof chapelAltarHitMeshes !== 'undefined') addPerfProtected(chapelAltarHitMeshes);
+    if (typeof wendigoAltarHitMeshes !== 'undefined') addPerfProtected(wendigoAltarHitMeshes);
+    if (typeof goldenHorseshoeHitMeshes !== 'undefined') addPerfProtected(goldenHorseshoeHitMeshes);
+    if (typeof trainGatlingHitMeshes !== 'undefined') addPerfProtected(trainGatlingHitMeshes);
+    if (typeof silverRelicHitMeshesRef !== 'undefined') addPerfProtected(silverRelicHitMeshesRef);
+
+    // Ytterkontinentet og spillerens egen kropp holdes utenfor: de er allerede
+    // få draw calls, og kroppen må kunne animeres fritt.
+    const PERF_MERGE_SKIP_NAMES = { PhotorealContinentRoot: 1, FrontierExpansionRoot: 1, LocalPlayerThirdPersonAvatar: 1 };
+    const perfMergeTargets = [];
+    for (let ci = 0; ci < scene.children.length; ci++) {
+      const child = scene.children[ci];
+      if (!child || !child.isObject3D) continue;
+      if (child.isLight || child.isCamera) continue;
+      if (PERF_MERGE_SKIP_NAMES[child.name]) continue;
+      perfMergeTargets.push({ group: child, sectorSize: 64, name: child.name || '' });
+    }
+    // --- 10c. Visuell normalisering: fargestandard, anisotropi, anti-plast og bakke-audit ---
+    const visualAuditStats = { pbrScanned: 0, colorSpaceFixed: 0, anisotropyFixed: 0, organicMaterialsFixed: 0, metalMaterialsKept: 0, groundChecked: 0, groundFloating: 0, groundSunk: 0, groundFixed: 0, groundSamples: [] };
+    normalizePBRMaterials({ scene, renderer, protectedObjects: perfProtectedObjects, stats: visualAuditStats });
+    auditGrounding({ scene, getTerrainHeight, protectedObjects: perfProtectedObjects, stats: visualAuditStats, fix: false });
+
+    const perfCreatureArrays = [deerList, wolfList, bearList, banditList, nightEnemies, bossEnemy ? [bossEnemy] : [], horseEntity ? [horseEntity] : []];
+    const perfOptimizer = createPerformanceOptimizer({
+      scene,
+      protectedObjects: perfProtectedObjects,
+      contactShadowMat: M.sharedContactShadowMat,
+      contactShadowGeo: null,
+      mergeTargets: perfMergeTargets,
+      mergeSectorSize: 64,
+      dynamicRoots: [tailorNPCGroup, gunsmithNPCGroup, sheriffVanceGroup, horseEntity && horseEntity.group],
+      creatureGroups() {
+        const out = [];
+        for (let a = 0; a < perfCreatureArrays.length; a++) {
+          const arr = perfCreatureArrays[a];
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const it = arr[i];
+            if (it && it.group) out.push(it);
+          }
+        }
+        return out;
+      }
+    });
 
     // =========================================================================
     // 11. HOVEDLØKKE (72–90 FPS OPTIMALISERT FOR META QUEST, 0 PER-FRAME ALLOKERINGER)
@@ -2688,6 +2774,12 @@
         updateWorldPerformanceAndLights(playerRig.position);
       }
 
+      // Avstandsculling av fiender/dyr (>95 m i VR) og ferdig-mergede sektorklynger.
+      // Throttlet internt, og allokerer ingenting.
+      if (perfOptimizer) {
+        perfOptimizer.update(playerRig.position, renderer.xr.isPresenting);
+      }
+
       // Dynamisk skyggekart-oppdatering (lettvekts i Meta Quest VR for 72–90 FPS!)
       perfFrameCounter = (perfFrameCounter + 1) | 0;
       const shadowStride = renderer.xr.isPresenting
@@ -2757,6 +2849,8 @@
       shopAndCameraSystem,
       frontierExpansion,
       magicGraphics,
+      perfOptimizer,
+      visualAuditStats,
       collectedWaystoneIds,
       playerState,
       storyState,
@@ -2785,5 +2879,35 @@
         playerRig.rotation.y = yaw;
         pcPitch = pitch;
         camera.rotation.x = pitch;
+      },
+      // Feilsøkings-API for automatisk verifisering (leser bare data, endrer ingenting):
+      // kollisjonsbokser, safe house, spillerkollisjon og scenestatistikk.
+      getWallColliders() {
+        return wallColliders;
+      },
+      getRockColliders() {
+        return rockColliders;
+      },
+      getStructureColliders() {
+        return structureWallColliders;
+      },
+      testResolveCollisions(pos, radius = PLAYER_RADIUS) {
+        resolveWallCollisions(pos, radius);
+        return pos;
+      },
+      isDoorOpen() {
+        return safeHouseDoorOpen;
+      },
+      setSafeHouseDoor(open) {
+        safeHouseDoorOpen = Boolean(open);
+      },
+      getPlayerRadius() {
+        return PLAYER_RADIUS;
+      },
+      toggleHorseMount() {
+        return toggleHorseMount();
+      },
+      isRidingHorse() {
+        return isRidingHorse;
       }
     };

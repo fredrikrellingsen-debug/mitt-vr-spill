@@ -160,6 +160,16 @@ export function createWorldBotanyAndWildlife(ctx) {
         extractTreeParts('beech_a_lod0')
       ].filter(Boolean);
 
+      // Samme trær i lod1 (≈5× færre trekanter) for de dype skogspartiene
+      const lowTemplates = [
+        extractTreeParts('pine_a_lod1'),
+        extractTreeParts('pine_b_lod1'),
+        extractTreeParts('oak_a_lod1'),
+        extractTreeParts('pine_c_lod1'),
+        extractTreeParts('oak_b_lod1'),
+        extractTreeParts('beech_a_lod1')
+      ].filter(Boolean);
+
       if (liveTemplates.length > 0) {
         const extraWoodsRng = createSeededRng(7719);
         const allTreePlacements = treeCoords.map(([x, z, s], idx) => ({
@@ -210,6 +220,10 @@ export function createWorldBotanyAndWildlife(ctx) {
           });
         }
 
+        // 2-nivås LOD: trærne langs hovedveien/gårdsplassen (der spilleren faktisk
+        // går og rir) beholder full lod0-geometri. Trærne inne i den dype skogen
+        // bruker lod1 (≈5× færre trekanter) – samme silhuett, samme farge.
+        const nearRoad = (b) => Math.abs(b.x) < 20 || b.z > -58;
         for (let t = 0; t < liveTemplates.length; t++) {
           const bucket = allTreePlacements.filter((p) => p.tplIdx === t);
           if (bucket.length === 0) continue;
@@ -237,6 +251,60 @@ export function createWorldBotanyAndWildlife(ctx) {
             inst.instanceMatrix.needsUpdate = true;
             if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
             forestGroup.add(inst);
+
+            // Lavdetaljert tvilling for de dype skogstrærne (samme plassering, lod1-geometri)
+            const lowParts = lowTemplates[t];
+            const lowPart = lowParts && lowParts[pIdx];
+            if (lowPart && lowPart.geometry) {
+              const farBucket = bucket.filter((p) => !nearRoad(p));
+              const nearBucket = bucket.filter(nearRoad);
+              if (farBucket.length > 0) {
+                // Flytt de dype trærne over i egen lod1-instans
+                const instLow = new THREE.InstancedMesh(lowPart.geometry, lowPart.material, farBucket.length);
+                instLow.castShadow = false;
+                instLow.receiveShadow = true;
+                for (let i = 0; i < farBucket.length; i++) {
+                  const b = farBucket[i];
+                  dummy.position.set(b.x, getTerrainBaseHeight(b.x, b.z) - 0.05, b.z);
+                  dummy.rotation.set(0, b.rotY, 0);
+                  dummy.scale.setScalar(b.s);
+                  dummy.updateMatrix();
+                  instLow.setMatrixAt(i, dummy.matrix);
+                  if (part.isCanopy) {
+                    const vTint = 0.90 + ((i * 37) % 19) * 0.01;
+                    tmpCol.setRGB(vTint * 0.96, vTint * 1.03, vTint * 0.92);
+                    instLow.setColorAt(i, tmpCol);
+                  }
+                }
+                instLow.instanceMatrix.needsUpdate = true;
+                if (instLow.instanceColor) instLow.instanceColor.needsUpdate = true;
+                forestGroup.add(instLow);
+              }
+              // lod0-instansen skal bare inneholde nær-vei-trærne
+              if (bucket.length !== nearBucket.length) {
+                const instHi = new THREE.InstancedMesh(part.geometry, part.material, Math.max(1, nearBucket.length));
+                instHi.castShadow = !part.isCanopy;
+                instHi.receiveShadow = true;
+                for (let i = 0; i < nearBucket.length; i++) {
+                  const b = nearBucket[i];
+                  dummy.position.set(b.x, getTerrainBaseHeight(b.x, b.z) - 0.05, b.z);
+                  dummy.rotation.set(0, b.rotY, 0);
+                  dummy.scale.setScalar(b.s);
+                  dummy.updateMatrix();
+                  instHi.setMatrixAt(i, dummy.matrix);
+                  if (part.isCanopy) {
+                    const vTint = 0.90 + ((i * 37) % 19) * 0.01;
+                    tmpCol.setRGB(vTint * 0.96, vTint * 1.03, vTint * 0.92);
+                    instHi.setColorAt(i, tmpCol);
+                  }
+                }
+                instHi.count = nearBucket.length;
+                instHi.instanceMatrix.needsUpdate = true;
+                if (instHi.instanceColor) instHi.instanceColor.needsUpdate = true;
+                forestGroup.remove(inst);
+                forestGroup.add(instHi);
+              }
+            }
           }
           if (createContactShadow) {
             for (let i = 0; i < bucket.length; i++) {
