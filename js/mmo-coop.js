@@ -73,7 +73,7 @@ export function initMMOAndCoopSystem(ctx) {
         mmoState.classId = d.classId;
       }
       if (typeof d.cowboyLevel === 'number') {
-        mmoState.cowboyLevel = Math.max(1, Math.min(60, Math.round(d.cowboyLevel)));
+        mmoState.cowboyLevel = Math.max(1, Math.min(80, Math.round(d.cowboyLevel)));
       }
       if (typeof d.cowboyXp === 'number') {
         mmoState.cowboyXp = Math.max(0, Math.round(d.cowboyXp));
@@ -238,7 +238,7 @@ export function initMMOAndCoopSystem(ctx) {
     if (amount <= 0) return;
     mmoState.cowboyXp += Math.round(amount);
     let leveledUp = false;
-    while (mmoState.cowboyLevel < 60 && mmoState.cowboyXp >= getXpForNextLevel(mmoState.cowboyLevel)) {
+    while (mmoState.cowboyLevel < 80 && mmoState.cowboyXp >= getXpForNextLevel(mmoState.cowboyLevel)) {
       mmoState.cowboyXp -= getXpForNextLevel(mmoState.cowboyLevel);
       mmoState.cowboyLevel += 1;
       leveledUp = true;
@@ -1807,25 +1807,44 @@ export function initMMOAndCoopSystem(ctx) {
     fort_bandit: { x: 140, z: -128 },
     strongbox: { x: 140, z: -132 },
     cortez: { x: 140, z: -132 },
-    brimstone_foe: { x: 136, z: 136 },
-    brimstone_totem: { x: 138, z: 138 },
-    marshal: { x: 140, z: 138 },
-    bison: { x: -110, z: 120 },
-    sun_rune: { x: -136, z: 136 },
-    wendigo: { x: -136, z: 136 },
-    wendigo_boss: { x: -136, z: 136 },
-    oasis_idol: { x: -6, z: 168 },
-    oasis_foe: { x: -6, z: 168 },
-    sandwraith: { x: -6, z: 168 },
-    mill_crate: { x: 2, z: -176 },
-    goliath: { x: 2, z: -176 },
-    hellhound: { x: 176, z: 62 },
-    meteor_core: { x: 176, z: 62 },
-    caldera_foe: { x: 176, z: 62 },
-    el_fuego: { x: 176, z: 62 },
-    star_shard: { x: -176, z: -68 },
-    observatory_foe: { x: -176, z: -68 },
-    blackfeather: { x: -176, z: -68 }
+    brimstone_foe: { x: 410, z: 390 },
+    brimstone_totem: { x: 410, z: 390 },
+    marshal: { x: 410, z: 390 },
+    bison: { x: -395, z: 390 },
+    sun_rune: { x: -400, z: 395 },
+    wendigo: { x: -400, z: 395 },
+    wendigo_boss: { x: -400, z: 395 },
+    oasis_idol: { x: -18, z: 420 },
+    oasis_foe: { x: -18, z: 420 },
+    sandwraith: { x: -18, z: 420 },
+    mill_crate: { x: 14, z: -430 },
+    goliath: { x: 14, z: -430 },
+    hellhound: { x: 480, z: 165 },
+    meteor_core: { x: 480, z: 165 },
+    caldera_foe: { x: 480, z: 165 },
+    el_fuego: { x: 480, z: 165 },
+    star_shard: { x: -470, z: -175 },
+    observatory_foe: { x: -470, z: -175 },
+    blackfeather: { x: -470, z: -175 },
+    moose: { x: -1280, z: -260 },
+    bighorn: { x: -310, z: -310 },
+    boar: { x: 260, z: -260 },
+    coyote: { x: -280, z: 280 },
+    mustang: { x: -310, z: 1450 },
+    pronghorn: { x: -260, z: 1320 },
+    arctic_fox: { x: 330, z: -1480 },
+    rattlesnake: { x: 1450, z: -260 },
+    scorpion: { x: 320, z: -240 },
+    highwayman: { x: 1480, z: -260 },
+    dire_kodiak: { x: -1460, z: -320 },
+    tundra_raider: { x: 330, z: -1510 },
+    blood_hound: { x: -310, z: 1490 },
+    vargas: { x: 1640, z: -310 },
+    thornback: { x: -1620, z: -360 },
+    skar: { x: -350, z: 1650 },
+    valkyr: { x: 370, z: -1660 },
+    waystone: { x: 0, z: -255 },
+    horseshoe: { x: -275, z: -285 }
   };
 
   function drawMinimapRadar() {
@@ -1835,7 +1854,7 @@ export function initMMOAndCoopSystem(ctx) {
     const cx = w * 0.5;
     const cy = h * 0.5;
     const r = cx - 6;
-    const radarRange = 285; // meter i 2.4km x 2.4km kontinent-verdenen
+    const radarRange = 340; // meter i 4.0km x 4.0km kontinent-verdenen
 
     minimapCtx.clearRect(0, 0, w, h);
     minimapCtx.save();
@@ -2007,7 +2026,7 @@ export function initMMOAndCoopSystem(ctx) {
         : `${cls.icon} SKILL`;
     }
     const nextXp = getXpForNextLevel(mmoState.cowboyLevel);
-    const xpPct = mmoState.cowboyLevel >= 60 ? 100 : Math.min(100, (mmoState.cowboyXp / nextXp) * 100);
+    const xpPct = mmoState.cowboyLevel >= 80 ? 100 : Math.min(100, (mmoState.cowboyXp / nextXp) * 100);
     if (xpBarFillEl) xpBarFillEl.style.width = `${xpPct.toFixed(1)}%`;
     if (xpBarTextEl) {
       xpBarTextEl.textContent = ml.xpBarText(
@@ -2074,17 +2093,20 @@ export function initMMOAndCoopSystem(ctx) {
       }
     }
 
-    // 2) Svevende gyllen «!» / «?» over alle 8 Quest-Giver NPC-er (kun nær spilleren for topp FPS)
+    // 2) Avstands-culling + svevende gyllen «!» / «?» over alle 12 Quest-Giver NPC-er (kutter hundretusener av trekanter!)
     const px = playerRig.position.x;
     const pz = playerRig.position.z;
+    const npcVisSq = 135 * 135;
     for (let i = 0; i < zoneNpcEntities.length; i++) {
       const ent = zoneNpcEntities[i];
       const dx = ent.def.x - px;
       const dz = ent.def.z - pz;
       const dSq = dx * dx + dz * dz;
-      if (dSq > 165 * 165) continue;
+      const showNpc = dSq < npcVisSq;
+      if (ent.root.visible !== showNpc) ent.root.visible = showNpc;
+      if (!showNpc) continue;
       ent.marker.sprite.position.y = 2.94 + Math.sin(worldTime * 3.1 + i) * 0.11;
-      if (ent.anim && dSq < 68 * 68) {
+      if (ent.anim && dSq < 56 * 56) {
         ent.anim.mixer.update(dt);
       }
     }
@@ -2209,6 +2231,10 @@ export function initMMOAndCoopSystem(ctx) {
     getBonusWarhoundRank,
     getRelicGoldMultiplier,
     getBonusMaxHp,
+    getTotalZoneQuestsDone: () => mmoState.totalZoneQuestsDone || 0,
+    getUnlockedRelicCount: () => mmoState.unlockedRelicIds.length,
+    grantCowboyXp,
+    tryRandomCombatLootDrop,
     triggerClassSkill,
     tryRayNpcInteraction,
     openNpcQuestDialog,

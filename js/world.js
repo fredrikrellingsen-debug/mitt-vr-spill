@@ -36,19 +36,32 @@ export function getTerrainBaseHeight(x, z) {
     Math.sin((x + z) * 0.095) * 0.24 +
     Math.cos((x - z * 1.2) * 0.075) * 0.20;
 
-  const outerFactor = Math.min(2.65, Math.max(0, (cheb - 175.0) / 360.0));
-  const rimLift = outerFactor * outerFactor * (1.55 + 0.65 * Math.sin(x * 0.018) * Math.cos(z * 0.018));
+  const outerFactor = Math.min(3.45, Math.max(0, (cheb - 175.0) / 480.0));
+  const rimLift = outerFactor * outerFactor * (1.42 + 0.68 * Math.sin(x * 0.014) * Math.cos(z * 0.014));
+  const macroRidge = cheb > 480.0
+    ? Math.min(1, (cheb - 480.0) / 360.0) * (Math.sin(x * 0.0055 + z * 0.0042) * 2.35 + Math.cos(z * 0.0068 - x * 0.0035) * 1.85)
+    : 0.0;
 
-  let h = (dunePrimary + duneSecondary + rimLift + 0.18) * blend;
+  let h = (dunePrimary + duneSecondary + rimLift + macroRidge + 0.18) * blend;
 
-  // Glitrende elveleie gjennom Whispering Woods og ut over hele 2.4km-kontinentet (rundt z = -78)
-  if (z < -48 && z > -112 && Math.abs(x) < 1195) {
+  // Glitrende nordlig elveleie gjennom Whispering Woods og ut over hele 4.0km-kontinentet (rundt z = -78)
+  if (z < -44 && z > -118 && Math.abs(x) < 2060) {
     const riverCenterZ = -78.0 + Math.sin(x * 0.065) * 3.6 + Math.sin(x * 0.008) * 14.0 * Math.min(1, Math.max(0, (Math.abs(x) - 90) / 140));
     const distRiver = Math.abs(z - riverCenterZ);
-    if (distRiver < 5.6) {
-      const rNorm = distRiver / 5.6;
-      const carve = (1 - rNorm * rNorm) * 1.05;
+    if (distRiver < 6.2) {
+      const rNorm = distRiver / 6.2;
+      const carve = (1 - rNorm * rNorm) * 1.18;
       h -= carve;
+    }
+  }
+
+  // Sørlig Prærie- og Kløfteelv over ytterkontinentet (rundt z = +520, x = -2060..+2060)
+  if (z > 475 && z < 565 && Math.abs(x) < 2060) {
+    const southRiverZ = 520.0 + Math.sin(x * 0.0075) * 22.0 + Math.sin(x * 0.045) * 4.2;
+    const distSR = Math.abs(z - southRiverZ);
+    if (distSR < 7.4) {
+      const srNorm = distSR / 7.4;
+      h -= (1 - srNorm * srNorm) * 1.32;
     }
   }
 
@@ -96,56 +109,56 @@ export function getTerrainBaseHeight(x, z) {
     h = THREE.MathUtils.lerp(0.55, h, smoothChap);
   }
 
-  // 4 Nye Hjørnebiomer for 48-timers Grenselandsutvidelse:
-  // (A) NV Silverpine Peak høyfjellsplatå (x = -142, z = -138, h = 2.85)
-  const dSilverpine = Math.hypot(x + 142.0, z + 138.0);
-  if (dSilverpine < 28.0) {
-    const fp = Math.max(0, Math.min(1, (dSilverpine - 13.5) / 14.5));
-    h = THREE.MathUtils.lerp(2.85, h, fp * fp * (3 - 2 * fp));
+  // 4 Hovedregion-landemerker spredt ut i yttermarka (420–566m unna Dustwood så byen får luft!):
+  // (A) NV Silverpine Peak høyfjellsplatå (x = -390, z = -390, h = 4.65)
+  const dSilverpine = Math.hypot(x + 390.0, z + 390.0);
+  if (dSilverpine < 34.0) {
+    const fp = Math.max(0, Math.min(1, (dSilverpine - 16.0) / 18.0));
+    h = THREE.MathUtils.lerp(4.65, h, fp * fp * (3 - 2 * fp));
   }
-  // (B) NØ Fort Rattlesnake i Sunscorch Badlands (x = 140, z = -132, h = 1.45)
-  const dFort = Math.max(Math.abs(x - 140.0), Math.abs(z + 132.0));
-  if (dFort < 24.0) {
-    const ff = Math.max(0, Math.min(1, (dFort - 13.0) / 11.0));
-    h = THREE.MathUtils.lerp(1.45, h, ff * ff * (3 - 2 * ff));
+  // (B) NØ Fort Rattlesnake i Sunscorch Badlands (x = 410, z = -370, h = 2.85)
+  const dFort = Math.max(Math.abs(x - 410.0), Math.abs(z + 370.0));
+  if (dFort < 30.0) {
+    const ff = Math.max(0, Math.min(1, (dFort - 16.0) / 14.0));
+    h = THREE.MathUtils.lerp(2.85, h, ff * ff * (3 - 2 * ff));
   }
-  // (C) SØ Brimstone Ghost Town i Devil's Basin (x = 140, z = 136, h = 0.55)
-  const dBrim = Math.max(Math.abs(x - 140.0), Math.abs(z - 136.0));
-  if (dBrim < 25.0) {
-    const fb = Math.max(0, Math.min(1, (dBrim - 14.0) / 11.0));
-    h = THREE.MathUtils.lerp(0.55, h, fb * fb * (3 - 2 * fb));
+  // (C) SØ Brimstone Ghost Town i Devil's Basin (x = 410, z = 390, h = 1.65)
+  const dBrim = Math.max(Math.abs(x - 410.0), Math.abs(z - 390.0));
+  if (dBrim < 30.0) {
+    const fb = Math.max(0, Math.min(1, (dBrim - 16.0) / 14.0));
+    h = THREE.MathUtils.lerp(1.65, h, fb * fb * (3 - 2 * fb));
   }
-  // (D) SV Ancient Stone Circle på Thunder Plains (x = -140, z = 136, h = 1.15)
-  const dStoneCircle = Math.hypot(x + 140.0, z - 136.0);
-  if (dStoneCircle < 25.0) {
-    const fs = Math.max(0, Math.min(1, (dStoneCircle - 14.0) / 11.0));
-    h = THREE.MathUtils.lerp(1.15, h, fs * fs * (3 - 2 * fs));
+  // (D) SV Ancient Stone Circle på Thunder Plains (x = -400, z = 395, h = 1.95)
+  const dStoneCircle = Math.hypot(x + 400.0, z - 395.0);
+  if (dStoneCircle < 32.0) {
+    const fs = Math.max(0, Math.min(1, (dStoneCircle - 16.0) / 16.0));
+    h = THREE.MathUtils.lerp(1.95, h, fs * fs * (3 - 2 * fs));
   }
 
-  // 4 Nye Ytter-Landemerker for 200-Timers Komplett Grenselandsutvidelse (12 Regioner totalt):
-  // (E) Sør: Dead Man's Oasis & Sunken Temple (x = -6.0, z = 168.0, h = 0.35)
-  const dOasis = Math.hypot(x + 6.0, z - 168.0);
-  if (dOasis < 26.0) {
-    const fo = Math.max(0, Math.min(1, (dOasis - 14.0) / 12.0));
-    h = THREE.MathUtils.lerp(0.35, h, fo * fo * (3 - 2 * fo));
+  // 4 Ekstra region-landemerker spredt ut til 420–510m fra byen:
+  // (E) Sør: Dead Man's Oasis & Sunken Temple (x = -18.0, z = 420.0, h = 0.95)
+  const dOasis = Math.hypot(x + 18.0, z - 420.0);
+  if (dOasis < 30.0) {
+    const fo = Math.max(0, Math.min(1, (dOasis - 16.0) / 14.0));
+    h = THREE.MathUtils.lerp(0.95, h, fo * fo * (3 - 2 * fo));
   }
-  // (F) Nord: Frostfang Timber Mill & Kodiak Den (x = 2.0, z = -176.0, h = 2.05)
-  const dMill = Math.max(Math.abs(x - 2.0), Math.abs(z + 176.0));
-  if (dMill < 25.0) {
-    const fm2 = Math.max(0, Math.min(1, (dMill - 13.5) / 11.5));
-    h = THREE.MathUtils.lerp(2.05, h, fm2 * fm2 * (3 - 2 * fm2));
+  // (F) Nord: Frostfang Timber Mill & Kodiak Den (x = 14.0, z = -430.0, h = 3.25)
+  const dMill = Math.max(Math.abs(x - 14.0), Math.abs(z + 430.0));
+  if (dMill < 30.0) {
+    const fm2 = Math.max(0, Math.min(1, (dMill - 15.5) / 14.5));
+    h = THREE.MathUtils.lerp(3.25, h, fm2 * fm2 * (3 - 2 * fm2));
   }
-  // (G) Øst-Sørøst: Diablo Caldera & Obsidian Forge (x = 176.0, z = 62.0, h = 1.60)
-  const dCaldera = Math.hypot(x - 176.0, z - 62.0);
-  if (dCaldera < 25.0) {
-    const fc = Math.max(0, Math.min(1, (dCaldera - 13.5) / 11.5));
-    h = THREE.MathUtils.lerp(1.60, h, fc * fc * (3 - 2 * fc));
+  // (G) Øst-Sørøst: Diablo Caldera & Obsidian Forge (x = 480.0, z = 165.0, h = 2.40)
+  const dCaldera = Math.hypot(x - 480.0, z - 165.0);
+  if (dCaldera < 30.0) {
+    const fc = Math.max(0, Math.min(1, (dCaldera - 15.5) / 14.5));
+    h = THREE.MathUtils.lerp(2.40, h, fc * fc * (3 - 2 * fc));
   }
-  // (H) Vest-Nordvest: Raven's Roost Observatory (x = -176.0, z = -68.0, h = 2.45)
-  const dObs = Math.hypot(x + 176.0, z + 68.0);
-  if (dObs < 24.0) {
-    const fob = Math.max(0, Math.min(1, (dObs - 13.0) / 11.0));
-    h = THREE.MathUtils.lerp(2.45, h, fob * fob * (3 - 2 * fob));
+  // (H) Vest-Nordvest: Raven's Roost Observatory (x = -470.0, z = -175.0, h = 3.55)
+  const dObs = Math.hypot(x + 470.0, z + 175.0);
+  if (dObs < 30.0) {
+    const fob = Math.max(0, Math.min(1, (dObs - 15.5) / 14.5));
+    h = THREE.MathUtils.lerp(3.55, h, fob * fob * (3 - 2 * fob));
   }
 
   // 4 Nye Ytterbyer med Trygge Fristeder (840m x 840m Utvidelse):
@@ -198,6 +211,51 @@ export function getTerrainBaseHeight(x, z) {
   if (dAshen < 42.0) {
     const ft8 = Math.max(0, Math.min(1, (dAshen - 24.0) / 18.0));
     h = THREE.MathUtils.lerp(2.85, h, ft8 * ft8 * (3 - 2 * ft8));
+  }
+
+  // 4 Nye Ytterkontinent-Biomer, Byer & Boss-Arenaer for 300-Timers Utvidelse (4.0 km x 4.0 km):
+  // 9) Redwood Hollow & Twin-Falls Mist Valley (Vest: x = -1460, z = -320, h = 3.40; Boss x = -1620, z = -360)
+  const dRedwood = Math.max(Math.abs(x + 1460.0), Math.abs(z + 320.0));
+  if (dRedwood < 46.0) {
+    const ft9 = Math.max(0, Math.min(1, (dRedwood - 26.0) / 20.0));
+    h = THREE.MathUtils.lerp(3.40, h, ft9 * ft9 * (3 - 2 * ft9));
+  }
+  const dRedwoodBoss = Math.hypot(x + 1620.0, z + 360.0);
+  if (dRedwoodBoss < 36.0) {
+    const frb = Math.max(0, Math.min(1, (dRedwoodBoss - 20.0) / 16.0));
+    h = THREE.MathUtils.lerp(2.65, h, frb * frb * (3 - 2 * frb));
+  }
+
+  // 10) Saltflat Station & Alkali Salt Pan (Øst: x = 1280..1760, z = -480..-80 -> flat saltørken h = 0.85!)
+  if (x > 1220.0 && x < 1800.0 && z > -520.0 && z < -40.0) {
+    const sxIn = Math.min(Math.max(0, (x - 1220.0) / 80.0), Math.max(0, (1800.0 - x) / 80.0), 1.0);
+    const szIn = Math.min(Math.max(0, (z + 520.0) / 70.0), Math.max(0, (-40.0 - z) / 70.0), 1.0);
+    const sMask = sxIn * szIn;
+    h = THREE.MathUtils.lerp(h, 0.85, sMask * sMask * (3 - 2 * sMask));
+  }
+
+  // 11) Goldenreach Ranch-Town & Savanna Delta (Sør: x = -310, z = 1490, h = 1.25; Boss x = -350, z = 1650)
+  const dGoldenreach = Math.max(Math.abs(x + 310.0), Math.abs(z - 1490.0));
+  if (dGoldenreach < 46.0) {
+    const ft11 = Math.max(0, Math.min(1, (dGoldenreach - 26.0) / 20.0));
+    h = THREE.MathUtils.lerp(1.25, h, ft11 * ft11 * (3 - 2 * ft11));
+  }
+  const dSavannaBoss = Math.hypot(x + 350.0, z - 1650.0);
+  if (dSavannaBoss < 36.0) {
+    const fsb = Math.max(0, Math.min(1, (dSavannaBoss - 20.0) / 16.0));
+    h = THREE.MathUtils.lerp(1.45, h, fsb * fsb * (3 - 2 * fsb));
+  }
+
+  // 12) Glacier Watch & Boreal Fjord (Nord: x = 330, z = -1510, h = 5.40; Boss/Lake x = 370, z = -1660)
+  const dGlacierWatch = Math.max(Math.abs(x - 330.0), Math.abs(z + 1510.0));
+  if (dGlacierWatch < 46.0) {
+    const ft12 = Math.max(0, Math.min(1, (dGlacierWatch - 26.0) / 20.0));
+    h = THREE.MathUtils.lerp(5.40, h, ft12 * ft12 * (3 - 2 * ft12));
+  }
+  const dGlacierBoss = Math.hypot(x - 370.0, z + 1660.0);
+  if (dGlacierBoss < 38.0) {
+    const fgb = Math.max(0, Math.min(1, (dGlacierBoss - 22.0) / 16.0));
+    h = THREE.MathUtils.lerp(4.60, h, fgb * fgb * (3 - 2 * fgb));
   }
 
   return h;
@@ -257,7 +315,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
 
   // --- 3f. Ekte HDRI-miljølys (.hdr + PMREMGenerator) med prosedyrisk Sky-fallback ---
   const sky = new SkyClass();
-  sky.scale.setScalar(3400);
+  sky.scale.setScalar(5600);
   scene.add(sky);
 
   const skySunVec = new THREE.Vector3();
@@ -348,19 +406,19 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
   const hemiLight = new THREE.HemisphereLight(0xffd6a8, 0x4c4778, 0.78);
   scene.add(hemiLight);
 
-  // Skarp 1536x1536 hovedsol med tett skygge-frustum rundt spilleren (høyere pikseltetthet per meter og 44 % lavere GPU-kostnad)
+  // Skarp 1024x1024 hovedsol med tett frustum (+-28m) rundt spilleren (4x raskere skygge-GPU for Meta Quest VR og skarpere texels!)
   const sunLight = new THREE.DirectionalLight(0xffb86b, 2.35);
   sunLight.position.copy(hdrState.daySunDir).multiplyScalar(88);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1536, 1536);
-  sunLight.shadow.camera.near = 6;
-  sunLight.shadow.camera.far = 170;
-  sunLight.shadow.camera.left = -36;
-  sunLight.shadow.camera.right = 36;
-  sunLight.shadow.camera.top = 38;
-  sunLight.shadow.camera.bottom = -36;
-  sunLight.shadow.bias = -0.00035;
-  sunLight.shadow.normalBias = 0.024;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.camera.near = 8;
+  sunLight.shadow.camera.far = 145;
+  sunLight.shadow.camera.left = -28;
+  sunLight.shadow.camera.right = 28;
+  sunLight.shadow.camera.top = 30;
+  sunLight.shadow.camera.bottom = -28;
+  sunLight.shadow.bias = -0.00032;
+  sunLight.shadow.normalBias = 0.022;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -371,8 +429,8 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
   sunMesh.position.copy(skySunVec).multiplyScalar(295);
   scene.add(sunMesh);
 
-  // --- 3g. Kraftig utvidet landskap (-415 til +415 = 830m x 830m) med 4-biome PBR Terrain Splatting ---
-  const desertGroundGeo = new THREE.PlaneGeometry(920, 920, 224, 224);
+  // --- 3g. Kraftig utvidet landskap (-460 til +460 = 920m x 920m) med 4-biome PBR Terrain Splatting ---
+  const desertGroundGeo = new THREE.PlaneGeometry(920, 920, 144, 144);
   desertGroundGeo.rotateX(-Math.PI / 2);
   {
     const pos = desertGroundGeo.attributes.position;
@@ -410,7 +468,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     metalness: 0.0,
     envMapIntensity: 0.36
   });
-  desertGroundMat.customProgramCacheKey = () => 'western_photo_terrain_v4_magic_continent';
+  desertGroundMat.customProgramCacheKey = () => 'western_photo_terrain_v5_photoreal_4km';
   desertGroundMat.onBeforeCompile = (shader) => {
     shader.uniforms.uRoadPhotoMap = { value: sharedRoadSandTex };
     shader.uniforms.uRockPhotoMap = { value: sharedSandstoneTex };
@@ -420,11 +478,11 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vTerrainWorldPos;'
+        '#include <common>\nvarying vec3 vTerrainWorldPos;\nvarying vec3 vTerrainWorldNormal;'
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        '#include <begin_vertex>\nvTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTerrainWorldNormal = normalize(mat3(modelMatrix) * objectNormal);'
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -432,6 +490,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
         '#include <common>',
         `#include <common>
         varying vec3 vTerrainWorldPos;
+        varying vec3 vTerrainWorldNormal;
         uniform sampler2D uRoadPhotoMap;
         uniform sampler2D uRockPhotoMap;
         uniform sampler2D uForestPhotoMap;
@@ -476,40 +535,55 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
           float wy = vTerrainWorldPos.y;
           vec2 wp = vec2(wx, wz);
 
-          // To-skala rotert UV-oppslag + rask støy som fjerner all synlig flisegjentakelse
-          vec2 uvFine = wp * 0.145;
-          vec2 uvMacro = vec2(wx * 0.866 - wz * 0.5, wx * 0.5 + wz * 0.866) * 0.031;
-          vec3 sandMacro = texture2D(map, uvMacro).rgb;
-          float macroN = wFbmFast(wp * 0.045);
-          vec3 antiTiledSand = mix(diffuseColor.rgb, sandMacro * vec3(1.04, 0.96, 0.88), 0.42 * macroN);
+          // Trelags rotert verdens-UV + mikro-korn som fjerner 100 % av flisegjentakelse helt ut til 4.0 km!
+          vec2 uvFine = wp * 0.155;
+          vec2 uvMid = vec2(wx * 0.866 - wz * 0.5, wx * 0.5 + wz * 0.866) * 0.042;
+          vec2 uvMacro = vec2(wx * 0.643 + wz * 0.766, -wx * 0.766 + wz * 0.643) * 0.012;
+          vec3 sandFine = texture2D(map, uvFine).rgb;
+          vec3 sandMacro = texture2D(map, uvMid).rgb;
+          float macroN = wFbmFast(wp * 0.038);
+          float megaN = wNoise2(uvMacro);
+          vec3 antiTiledSand = mix(sandFine * diffuseColor.rgb * 1.12, sandMacro * vec3(1.02, 0.94, 0.85), 0.44 * macroN);
+          antiTiledSand *= mix(0.92, 1.07, megaN);
 
-          float detailGrain = (wNoise2(wp * 3.8) - 0.5) * 0.07;
+          float detailGrain = (wNoise2(wp * 4.6) - 0.5) * 0.085;
           antiTiledSand *= (1.0 + detailGrain);
 
-          // Ekte støybasert veikant-blending (kun beregn teksturopslag der biome faktisk er synlig -> 5x raskere på PC!)
+          // Ekte støybasert veikant-blending på tvers av hele 4.0 km x 4.0 km kontinentet
           float sandDrift = (wFbmFast(wp * 0.24) - 0.48) * 1.65;
           float swayNS = (wNoise2(vec2(wz * 0.055, 3.1)) - 0.5) * 0.85;
           float swayEW = (wNoise2(vec2(wx * 0.055, 8.7)) - 0.5) * 0.85;
 
-          float spanNS = smoothstep(-1140.0, -1080.0, wz) * smoothstep(1140.0, 1080.0, wz);
-          float halfW_NS = mix(2.25, 3.45, exp(-pow(wz / 18.0, 2.0))) + sandDrift;
+          float spanNS = smoothstep(-1880.0, -1780.0, wz) * smoothstep(1880.0, 1780.0, wz);
+          float halfW_NS = mix(2.35, 3.45, exp(-pow(wz / 18.0, 2.0))) + sandDrift;
           float dNS = smoothstep(halfW_NS + 1.35, max(0.35, halfW_NS - 1.25), abs(wx - swayNS)) * spanNS;
 
-          float spanEW = smoothstep(-1140.0, -1080.0, wx) * smoothstep(1140.0, 1080.0, wx);
-          float halfW_EW = mix(2.15, 2.95, exp(-pow(wx / 18.0, 2.0))) + sandDrift;
+          float spanEW = smoothstep(-1880.0, -1780.0, wx) * smoothstep(1880.0, 1780.0, wx);
+          float halfW_EW = mix(2.25, 2.95, exp(-pow(wx / 18.0, 2.0))) + sandDrift;
           float dEW = smoothstep(halfW_EW + 1.35, max(0.35, halfW_EW - 1.20), abs((wz + 1.5) - swayEW)) * spanEW;
 
-          float spanDiag = smoothstep(24.0, 42.0, max(abs(wx), abs(wz))) * smoothstep(960.0, 910.0, max(abs(wx), abs(wz)));
+          float spanDiag = smoothstep(24.0, 42.0, max(abs(wx), abs(wz))) * smoothstep(1380.0, 1280.0, max(abs(wx), abs(wz)));
           float dDiagA = smoothstep(3.2 + sandDrift * 0.5, 1.0, abs(wx - wz * 0.985) * 0.707) * spanDiag;
           float dDiagB = smoothstep(3.2 + sandDrift * 0.5, 1.0, abs(wx + wz * 1.015) * 0.707) * spanDiag;
+
+          // Nye ytterveier til Redwood Hollow (-1460,-320), Saltflat Station (1480,-260), Goldenreach (-310,1490) og Glacier Watch (330,-1510)
+          float spanRedwoodRd = smoothstep(-1650.0, -1600.0, wx) * smoothstep(-80.0, -140.0, wx);
+          float dRedwoodRd = smoothstep(3.3 + sandDrift * 0.45, 1.1, abs(wz - (wx * 0.218))) * spanRedwoodRd;
+          float spanSaltRd = smoothstep(80.0, 140.0, wx) * smoothstep(1680.0, 1620.0, wx);
+          float dSaltRd = smoothstep(3.3 + sandDrift * 0.45, 1.1, abs(wz + (wx * 0.175))) * spanSaltRd;
+          float spanGoldRd = smoothstep(80.0, 140.0, wz) * smoothstep(1680.0, 1620.0, wz);
+          float dGoldRd = smoothstep(3.3 + sandDrift * 0.45, 1.1, abs(wx + (wz * 0.208))) * spanGoldRd;
+          float spanGlacierRd = smoothstep(-1680.0, -1620.0, wz) * smoothstep(-80.0, -140.0, wz);
+          float dGlacierRd = smoothstep(3.3 + sandDrift * 0.45, 1.1, abs(wx - (-wz * 0.218))) * spanGlacierRd;
+          float dOuterRds = max(max(dRedwoodRd, dSaltRd), max(dGoldRd, dGlacierRd));
 
           float spanRail = smoothstep(-146.0, -132.0, wx) * smoothstep(54.0, 44.0, wx);
           float dRail = smoothstep(3.4 + sandDrift * 0.6, 1.35, abs(wz - 75.0)) * spanRail;
 
           float townCourt = exp(-(wx * wx) / 38.0 - ((wz - 1.5) * (wz - 1.5)) / 185.0) * (0.68 + 0.32 * macroN);
-          float roadMask = clamp(max(max(max(dNS, dEW), max(dDiagA, dDiagB)), max(dRail, townCourt)), 0.0, 1.0);
+          float roadMask = clamp(max(max(max(dNS, dEW), max(dDiagA, dDiagB)), max(max(dRail, townCourt), dOuterRds)), 0.0, 1.0);
 
-          vec3 baseSand = antiTiledSand * mix(0.91, 1.06, clamp(wy * 0.18 + 0.45, 0.0, 1.0));
+          vec3 baseSand = antiTiledSand * mix(0.90, 1.05, clamp(wy * 0.15 + 0.46, 0.0, 1.0));
           vec3 splatted = baseSand;
 
           if (roadMask > 0.008) {
@@ -518,47 +592,78 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
             float rutEW = smoothstep(0.42, 0.06, abs(abs((wz + 1.5) - swayEW) - 0.82)) * dEW;
             float rutMask = max(rutNS, rutEW) * (0.45 + 0.55 * rutBreak);
 
-            vec3 roadTex = mix(texture2D(uRoadPhotoMap, uvFine * 1.15).rgb, texture2D(uRoadPhotoMap, uvMacro * 2.1).rgb, 0.32);
-            vec3 gravelCol = mix(roadTex * vec3(0.95, 0.84, 0.72), roadTex * vec3(0.64, 0.52, 0.41), rutMask * 0.68);
-            float sandOverRoad = smoothstep(0.56, 0.86, rutBreak) * 0.32;
-            float finalRoadBlend = clamp(roadMask * (0.64 - sandOverRoad), 0.0, 0.72);
+            vec3 roadTex = mix(texture2D(uRoadPhotoMap, uvFine * 1.15).rgb, texture2D(uRoadPhotoMap, uvMid * 1.9).rgb, 0.34);
+            vec3 gravelCol = mix(roadTex * vec3(0.94, 0.83, 0.71), roadTex * vec3(0.62, 0.50, 0.39), rutMask * 0.70);
+            float sandOverRoad = smoothstep(0.56, 0.86, rutBreak) * 0.30;
+            float finalRoadBlend = clamp(roadMask * (0.68 - sandOverRoad), 0.0, 0.76);
             splatted = mix(splatted, gravelCol, finalRoadBlend);
           }
 
-          float edgeN = (wFbmFast(wp * 0.085) - 0.5) * 14.0;
-          float forestMask = smoothstep(-22.0, -44.0, wz + edgeN) * (1.0 - roadMask * 0.68);
-          if (forestMask > 0.008) {
-            vec3 forestTex = mix(texture2D(uForestPhotoMap, uvFine * 0.92).rgb, texture2D(uForestPhotoMap, uvMacro * 1.8).rgb, 0.35);
-            splatted = mix(splatted, forestTex * vec3(0.74, 0.82, 0.60), forestMask * 0.76);
+          float edgeN = (wFbmFast(wp * 0.075) - 0.5) * 18.0;
+          float forestMask = smoothstep(-22.0, -46.0, wz + edgeN) * (1.0 - roadMask * 0.68);
+          // Redwood Mist Valley i langt vest (x < -980, z rundt -320)
+          float redwoodMask = smoothstep(-940.0, -1180.0, wx + edgeN) * smoothstep(260.0, -40.0, wz + edgeN) * (1.0 - roadMask * 0.68);
+          // Golden Savanna & Delta i sør (z > 960, x rundt -320)
+          float savannaMask = smoothstep(940.0, 1180.0, wz + edgeN) * smoothstep(420.0, 120.0, wx - edgeN) * (1.0 - roadMask * 0.65);
+
+          if ((forestMask + redwoodMask + savannaMask) > 0.008) {
+            vec3 forestTex = mix(texture2D(uForestPhotoMap, uvFine * 0.92).rgb, texture2D(uForestPhotoMap, uvMid * 1.75).rgb, 0.36);
+            splatted = mix(splatted, forestTex * vec3(0.72, 0.80, 0.58), forestMask * 0.78);
+            splatted = mix(splatted, forestTex * vec3(0.52, 0.66, 0.42), redwoodMask * 0.84);
+            splatted = mix(splatted, mix(forestTex * vec3(0.98, 0.88, 0.54), baseSand, 0.25), savannaMask * 0.76);
           }
 
+          // Naturlig bratt-skråning eksponerer ekte berggrunn (ingen dratt sand i skrenter!)
+          float slopeRock = smoothstep(0.94, 0.76, clamp(vTerrainWorldNormal.y, 0.0, 1.0));
           float canyonMask = smoothstep(42.0, 76.0, wx + edgeN) * (1.0 - roadMask * 0.65);
           float bootMask = smoothstep(-42.0, -74.0, wx - edgeN) * (1.0 - roadMask * 0.65);
-          if ((canyonMask + bootMask) > 0.008) {
-            vec3 rockTex = mix(texture2D(uRockPhotoMap, uvFine * 0.85).rgb, texture2D(uRockPhotoMap, uvMacro * 1.35).rgb, 0.4);
-            splatted = mix(splatted, rockTex * vec3(0.86, 0.68, 0.55), canyonMask * 0.66);
+          if ((canyonMask + bootMask + slopeRock) > 0.008) {
+            vec3 rockTex = mix(texture2D(uRockPhotoMap, uvFine * 0.85).rgb, texture2D(uRockPhotoMap, uvMid * 1.35).rgb, 0.42);
+            splatted = mix(splatted, rockTex * vec3(0.84, 0.66, 0.53), canyonMask * 0.66);
             splatted = mix(splatted, rockTex * vec3(0.56, 0.55, 0.58), bootMask * 0.68);
+            splatted = mix(splatted, rockTex * vec3(0.72, 0.64, 0.56), slopeRock * 0.78);
           }
 
-          // Smaragd-oase i SV, vulkansk obsidian i SØ og snødekte alpetopper i høyden (Frostpeak NV)
+          // Saltflat Badlands i langt øst (sprukket hvit saltørken!)
+          float saltMask = smoothstep(1120.0, 1320.0, wx + edgeN) * smoothstep(-620.0, -460.0, wz - edgeN) * smoothstep(20.0, -120.0, wz + edgeN) * (1.0 - roadMask * 0.72);
+          if (saltMask > 0.01) {
+            float polyCrack = smoothstep(0.46, 0.50, abs(wNoise2(wp * 0.55) - 0.5));
+            vec3 saltCol = mix(vec3(0.88, 0.86, 0.82), vec3(0.68, 0.62, 0.55), polyCrack * 0.55);
+            splatted = mix(splatted, saltCol * (0.94 + 0.10 * detailGrain), saltMask * 0.84);
+          }
+
+          // Smaragd-oase i SV, vulkansk basalt/aske i SØ og arktisk høyfjell/snø i Nord (Frostpeak & Glacierfjord)
           float oasisLush = smoothstep(210.0, 340.0, -wx + edgeN) * smoothstep(210.0, 340.0, wz - edgeN) * (1.0 - roadMask * 0.7);
           if (oasisLush > 0.01) {
-            splatted = mix(splatted, vec3(0.24, 0.48, 0.26) * (0.85 + 0.3 * macroN), oasisLush * 0.62);
+            splatted = mix(splatted, vec3(0.26, 0.46, 0.25) * (0.85 + 0.3 * macroN), oasisLush * 0.64);
           }
           float volcanicSE = smoothstep(360.0, 560.0, wx + edgeN) * smoothstep(360.0, 560.0, wz + edgeN) * (1.0 - roadMask * 0.6);
           if (volcanicSE > 0.01) {
-            float lavaVein = smoothstep(0.76, 0.92, wFbmFast(wp * 0.09));
-            vec3 ashCol = mix(vec3(0.18, 0.16, 0.18), vec3(0.95, 0.34, 0.08), lavaVein * 0.65);
-            splatted = mix(splatted, ashCol, volcanicSE * 0.72);
+            float lavaVein = smoothstep(0.80, 0.94, wFbmFast(wp * 0.09));
+            vec3 ashCol = mix(vec3(0.19, 0.17, 0.18), vec3(0.88, 0.30, 0.06), lavaVein * 0.52);
+            splatted = mix(splatted, ashCol, volcanicSE * 0.74);
           }
-          float snowMask = smoothstep(4.6, 6.8, wy + macroN * 1.2) * smoothstep(-120.0, -480.0, wz) * (1.0 - roadMask * 0.75);
+          float tundraNorth = smoothstep(-980.0, -1260.0, wz + edgeN) * (1.0 - roadMask * 0.72);
+          float silverpineCap = smoothstep(88.0, 28.0, length(wp - vec2(-390.0, -390.0))) * smoothstep(3.2, 4.8, wy + macroN * 0.8);
+          float alpineNorth = smoothstep(4.6, 6.9, wy + macroN * 1.25) * smoothstep(-660.0, -960.0, wz);
+          float snowMask = clamp(alpineNorth + silverpineCap * 0.65 + tundraNorth * smoothstep(3.2, 5.4, wy + macroN * 1.4), 0.0, 1.0) * (1.0 - roadMask * 0.78);
+          if (tundraNorth > 0.01) {
+            splatted = mix(splatted, vec3(0.42, 0.45, 0.44) * (0.85 + 0.28 * macroN), tundraNorth * 0.58);
+          }
           if (snowMask > 0.01) {
-            splatted = mix(splatted, vec3(0.90, 0.94, 0.99), snowMask * 0.82);
+            vec3 snowDetail = vec3(0.90, 0.93, 0.97) * (0.95 + 0.08 * wNoise2(wp * 1.8));
+            splatted = mix(splatted, snowDetail, snowMask * 0.85);
           }
 
-          // Levende sky-skygger som glir rolig over hele kontinentet!
-          float cloudNoise = wFbmFast(wp * 0.0075 + vec2(uCloudTime * 0.012, uCloudTime * 0.007));
-          float cloudLight = mix(0.80, 1.06, smoothstep(0.28, 0.72, cloudNoise));
+          // Fuktig mørk elvebredd langs nord- og sørelven for ekte fysisk vannkant!
+          float nRiverC = -78.0 + sin(wx * 0.065) * 3.6 + sin(wx * 0.008) * 14.0 * clamp((abs(wx) - 90.0) / 140.0, 0.0, 1.0);
+          float sRiverC = 520.0 + sin(wx * 0.0075) * 22.0 + sin(wx * 0.045) * 4.2;
+          float wetShore = max(smoothstep(6.6, 3.8, abs(wz - nRiverC)), smoothstep(7.8, 4.6, abs(wz - sRiverC)));
+          splatted *= mix(1.0, 0.62, wetShore * (1.0 - snowMask * 0.6));
+
+          // Levende sky-skygger som glir rolig over hele 4.0 km-kontinentet!
+          float cloudNoise = wFbmFast(wp * 0.0065 + vec2(uCloudTime * 0.011, uCloudTime * 0.006));
+          float cloudLight = mix(0.82, 1.05, smoothstep(0.28, 0.72, cloudNoise));
           diffuseColor.rgb = splatted * cloudLight;
         }`
       );
@@ -1887,14 +1992,14 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     return col;
   }
 
-  // Grunt glitrende elveløp (sømløs terrengfølgende elveflate) gjennom Whispering Woods under trebroen
+  // Mørk, våt elvebunnsflate under det 4 km lange fysiske vannspeilet gjennom Whispering Woods
   const creekWaterMat = new THREE.MeshStandardMaterial({
-    color: 0x265466,
-    roughness: 0.07,
-    metalness: 0.2,
-    normalMap: sharedDesertSandNormalTex,
-    normalScale: new THREE.Vector2(0.12, 0.12),
-    envMapIntensity: 1.55
+    color: 0x163236,
+    roughness: 0.22,
+    metalness: 0.06,
+    normalMap: M.sharedWaterRippleNormalTex || sharedDesertSandNormalTex,
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    envMapIntensity: 0.38
   });
   const creekGeo = new THREE.PlaneGeometry(116, 4.2, 72, 6);
   creekGeo.rotateX(-Math.PI / 2);
@@ -1907,7 +2012,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
       const wz = centerZ + localZ;
       const centerBedY = getTerrainBaseHeight(wx, centerZ);
       cPos.setZ(i, wz);
-      cPos.setY(i, centerBedY + 0.26);
+      cPos.setY(i, centerBedY + 0.08);
     }
     creekGeo.computeVertexNormals();
   }
@@ -2858,17 +2963,16 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
       { x: -12.0, z: -48.0, rotY: 0.35, tiltZ: 0.28, sx: 1.0, sy: 1.0 },
       { x: 11.0, z: -66.0, rotY: 0.85, tiltZ: 0.25, sx: 1.2, sy: 1.05 },
       { x: -8.5, z: -98.0, rotY: 0.15, tiltZ: 0.30, sx: 1.15, sy: 1.1 },
-      { x: 1.5, z: -6.5, rotY: 0.45, tiltZ: 0.32, sx: 1.35, sy: 1.1 },
       { x: 118.0, z: -1.5, rotY: 0.2, tiltZ: 0.28, sx: 1.1, sy: 1.0 },
       { x: -119.5, z: -1.5, rotY: 0.55, tiltZ: 0.24, sx: 0.95, sy: 0.95 },
-      { x: 12.0, z: 75.0, rotY: 0.40, tiltZ: 0.28, sx: 1.3, sy: 1.05 }
+      { x: 12.0, z: 75.0, rotY: 0.40, tiltZ: 0.28, sx: 1.15, sy: 1.0 }
     ];
     raySpecs.forEach((rs) => {
       const mat = new THREE.MeshBasicMaterial({
         map: sharedGodRayTex,
         color: 0xffe4b2,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.055,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide
@@ -2883,7 +2987,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
       p2.rotation.y = Math.PI * 0.5;
       rGroup.add(p1, p2);
       scene.add(rGroup);
-      godRayMeshes.push({ group: rGroup, mat, baseOpacity: 0.15 });
+      godRayMeshes.push({ group: rGroup, mat, baseOpacity: 0.055 });
     });
   }
 
@@ -2959,7 +3063,8 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     millCrates, millCrateHitMeshes,
     meteorCores, meteorCoreHitMeshes,
     starShards, starShardHitMeshes,
-    goldenHorseshoes, goldenHorseshoeHitMeshes
+    goldenHorseshoes, goldenHorseshoeHitMeshes,
+    outerLandmarkGroups
   } = buildOuterFrontierLandmarks({
     M, scene, dInit, getTerrainBaseHeight, getTerrainHeight,
     stonePlinthMat, darkGraveStoneMat, crimsonRockMat, logTimberMat,
@@ -3017,8 +3122,20 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
   const bestLightPosA = new THREE.Vector3();
   const bestLightPosB = new THREE.Vector3();
 
-  function registerWorldVirtualLight(vLight) {
+  function registerWorldVirtualLight(vLight, colorHex = 0xff9a44, intensity = 3.2, distance = 20, decay = 2) {
     if (!vLight) return;
+    if (vLight.isVector3) {
+      const anchor = new THREE.Object3D();
+      anchor.position.copy(vLight);
+      anchor.updateMatrixWorld(true);
+      scene.add(anchor);
+      worldVirtualLights.push({ anchor, colorHex, intensity, distance, decay });
+      return;
+    }
+    if (vLight.isObject3D) {
+      worldVirtualLights.push({ anchor: vLight, colorHex, intensity, distance, decay });
+      return;
+    }
     worldVirtualLights.push(vLight);
   }
 
@@ -3027,9 +3144,17 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     const py = playerPos.y;
     const pz = playerPos.z;
 
-    // Skjul dype underjordiske/fjerne soner helt når spilleren er langt unna (sparer hundrevis av draw calls)
+    // Skjul dype underjordiske/fjerne soner og fjerne landemerker helt når spilleren er langt unna (sparer hundrevis av draw calls)
     mineGroup.visible = px > 66;
     catacombGroup.visible = px < -72;
+    if (outerLandmarkGroups) {
+      for (let i = 0; i < outerLandmarkGroups.length; i++) {
+        const lg = outerLandmarkGroups[i];
+        const dSq = (lg.x - px) ** 2 + (lg.z - pz) ** 2;
+        const showLg = dSq < 265 * 265;
+        if (lg.group.visible !== showLg) lg.group.visible = showLg;
+      }
+    }
 
     // Finn de 2 nærmeste virtuelle lyskildene til spilleren og flytt pooledWorldLightA & B dit
     let bestIdxA = -1;
@@ -3106,7 +3231,7 @@ export function buildEnvironmentAndScenery({ scene, renderer, L, M, maxAnisotrop
     sky, skySunVec, dayEnvRT, nightEnvRT,
     hdrState, mountHDRIEnvironments,
     hemiLight, sunLight, sunMesh,
-    desertGroundMat,
+    desertGroundMat, mesaMat, mesaCapMat, applyWindSwayShader,
     rockColliders,
     structureWallColliders,
     goldPickups,

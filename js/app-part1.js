@@ -11,16 +11,16 @@ const {
     // 1. SCENE, RENDERER OG SPILLER-RIGG (playerRig)
     // =========================================================================
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xd99b66);
-    scene.fog = new THREE.Fog(0xe2b483, 85, 860);
+    scene.background = new THREE.Color(0xd5a882);
+    scene.fog = new THREE.Fog(0xd8b494, 145, 2450);
 
-    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1850);
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2650);
     camera.position.set(0, 1.65, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     const isSmallMobileScreen = Math.min(window.innerWidth, window.innerHeight) < 600;
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmallMobileScreen ? 1.4 : 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmallMobileScreen ? 1.45 : 1.55));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
@@ -45,7 +45,7 @@ const {
 
     // Lydkontekst klar for videre spillmekanikk
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
     // =========================================================================
     // 2. SENTRALT SPRÅKSYSTEM (EN STANDARD / NO VALG), STATUS OG WRISTBOARD
@@ -217,6 +217,7 @@ const {
       immortalFinaleMalakor: false,
       immortalFinaleWendigo: false,
       waystonesAttuned: 0,
+      outerBeastsHunted: 0,
       continentBossesSlain: [],
       totalKills: 0
     };
@@ -230,6 +231,7 @@ const {
         (homesteadRanks.warhound || 0);
       storyState.warhoundRank = homesteadRanks.warhound || 0;
       storyState.horseshoesFound = collectedHorseshoeIds.length;
+      storyState.waystonesAttuned = collectedWaystoneIds.length;
     }
 
     const CAREER_SAVE_KEY = 'western_vr_career_v2';
@@ -497,15 +499,15 @@ const {
       }
     }
 
-    let adaptiveDprCap = isSmallMobileScreen ? 1.35 : 1.25;
+    let adaptiveDprCap = isSmallMobileScreen ? 1.40 : 1.55;
     function applyQualityPixelRatio() {
       if (renderer.xr.isPresenting) return;
       const hwDpr = window.devicePixelRatio || 1;
       let targetDpr = Math.min(hwDpr, adaptiveDprCap);
       if (controlSettings.perfMode === 'fast') {
-        targetDpr = Math.min(hwDpr, 0.92);
+        targetDpr = Math.min(hwDpr, 0.95);
       } else if (controlSettings.perfMode === 'ultra') {
-        targetDpr = Math.min(hwDpr, 1.75);
+        targetDpr = Math.min(hwDpr, 2.0);
       }
       if (Math.abs(renderer.getPixelRatio() - targetDpr) > 0.03) {
         renderer.setPixelRatio(targetDpr);
@@ -593,7 +595,7 @@ const {
       const dict = L();
       storyState.hasVampireGear = currentOutfitTier >= 3 || unlockedWeapons.crossbow || unlockedWeapons.hellfire;
       syncHomesteadStoryCounters();
-      if (storyState.currentLevel > 50) {
+      if (storyState.currentLevel > 75) {
         return dict.formatPrestigeProgress ? dict.formatPrestigeProgress(storyState) : dict.storyComplete;
       }
       const lvlDef = dict.acts[storyState.currentLevel - 1];
@@ -612,7 +614,7 @@ const {
         storyState.blackfeatherDefeated
       ].filter(Boolean).length;
       const farBosses = Array.isArray(storyState.continentBossesSlain)
-        ? Math.min(4, storyState.continentBossesSlain.length)
+        ? Math.min(8, storyState.continentBossesSlain.length)
         : 0;
       return coreBosses + farBosses;
     }
@@ -1011,24 +1013,105 @@ const {
         storyState.immortalFinaleWendigo
       ) {
         storyState.currentLevel = 51;
-        storyState.prestigeRank = Math.max(1, storyState.prestigeRank || 1);
-        storyState.prestigeBeasts = 0;
-        storyState.prestigeFoes = 0;
-        storyState.prestigeBosses = 0;
-        storyState.prestigeGoalBeasts = 10;
-        storyState.prestigeGoalFoes = 12;
-        storyState.prestigeGoalBosses = 1;
         hasLegendTitle = true;
-        playerState.gold += 1500;
+        playerState.gold += 1200;
         playerState.health = playerState.maxHealth;
         advanced = true;
       }
 
-      // Evige Prestisje-kapitler (Kapittel 51..999+ for 200+ timer fullføring!)
+      const slainBossIds = Array.isArray(storyState.continentBossesSlain) ? storyState.continentBossesSlain : [];
+      if (storyState.currentLevel === 51 && (storyState.waystonesAttuned || 0) >= 6) {
+        storyState.currentLevel = 52; playerState.gold += 550; advanced = true;
+      }
+      if (storyState.currentLevel === 52 && (storyState.outerBeastsHunted || 0) >= 10) {
+        storyState.currentLevel = 53; playerState.gold += 580; advanced = true;
+      }
+      if (storyState.currentLevel === 53 && slainBossIds.includes('thornback')) {
+        storyState.currentLevel = 54; playerState.gold += 650; advanced = true;
+      }
+      if (storyState.currentLevel === 54 && (storyState.horseshoesFound || 0) >= 28) {
+        storyState.currentLevel = 55; playerState.gold += 660; advanced = true;
+      }
+      if (storyState.currentLevel === 55 && (storyState.totalBountiesDone || 0) >= 115 && (storyState.eliteKills || 0) >= 95) {
+        storyState.currentLevel = 56; playerState.gold += 680; advanced = true;
+      }
+      if (storyState.currentLevel === 56 && slainBossIds.includes('vargas')) {
+        storyState.currentLevel = 57; playerState.gold += 720; advanced = true;
+      }
+      if (storyState.currentLevel === 57 && (storyState.waystonesAttuned || 0) >= 18) {
+        storyState.currentLevel = 58; playerState.gold += 740; advanced = true;
+      }
+      if (storyState.currentLevel === 58 && (storyState.outerBeastsHunted || 0) >= 25) {
+        storyState.currentLevel = 59; playerState.gold += 760; advanced = true;
+      }
+      if (storyState.currentLevel === 59 && slainBossIds.includes('skar')) {
+        storyState.currentLevel = 60; playerState.gold += 800; advanced = true;
+      }
+      if (storyState.currentLevel === 60 && (storyState.ranchTotalRanks || 0) >= 70) {
+        storyState.currentLevel = 61; playerState.gold += 820; advanced = true;
+      }
+      if (storyState.currentLevel === 61 && (storyState.waystonesAttuned || 0) >= 30) {
+        storyState.currentLevel = 62; playerState.gold += 840; advanced = true;
+      }
+      if (storyState.currentLevel === 62 && slainBossIds.includes('valkyr')) {
+        storyState.currentLevel = 63; playerState.gold += 880; advanced = true;
+      }
+      if (storyState.currentLevel === 63 && (storyState.horseshoesFound || 0) >= 32) {
+        storyState.currentLevel = 64; playerState.gold += 900; advanced = true;
+      }
+      if (storyState.currentLevel === 64 && slainBossIds.includes('kaelith') && slainBossIds.includes('solaris')) {
+        storyState.currentLevel = 65; playerState.gold += 950; advanced = true;
+      }
+      if (storyState.currentLevel === 65 && slainBossIds.includes('mirage_sovereign') && slainBossIds.includes('ignis_rex')) {
+        storyState.currentLevel = 66; playerState.gold += 980; advanced = true;
+      }
+      if (storyState.currentLevel === 66 && (storyState.totalBountiesDone || 0) >= 150) {
+        storyState.currentLevel = 67; playerState.gold += 1000; advanced = true;
+      }
+      if (storyState.currentLevel === 67 && (storyState.horseshoesFound || 0) >= 36) {
+        storyState.currentLevel = 68; playerState.gold += 1050; advanced = true;
+      }
+      if (storyState.currentLevel === 68 && (storyState.waystonesAttuned || 0) >= 42) {
+        storyState.currentLevel = 69; playerState.gold += 1080; advanced = true;
+      }
+      if (storyState.currentLevel === 69 && (storyState.outerBeastsHunted || 0) >= 60 && (storyState.totalKills || 0) >= 900) {
+        storyState.currentLevel = 70; playerState.gold += 1120; advanced = true;
+      }
+      if (storyState.currentLevel === 70 && countUniqueBossesDefeated() >= 16) {
+        storyState.currentLevel = 71; playerState.gold += 1200; advanced = true;
+      }
+      if (storyState.currentLevel === 71 && (storyState.ranchTotalRanks || 0) >= 90) {
+        storyState.currentLevel = 72; playerState.gold += 1250; advanced = true;
+      }
+      if (storyState.currentLevel === 72 && (storyState.waystonesAttuned || 0) >= 54) {
+        storyState.currentLevel = 73; playerState.gold += 1300; advanced = true;
+      }
+      if (storyState.currentLevel === 73 && (storyState.totalBountiesDone || 0) >= 220) {
+        storyState.currentLevel = 74; playerState.gold += 1350; advanced = true;
+      }
+      if (storyState.currentLevel === 74 && (storyState.totalKills || 0) >= 1500 && (storyState.eliteKills || 0) >= 180) {
+        storyState.currentLevel = 75; playerState.gold += 1500; advanced = true;
+      }
+      if (storyState.currentLevel === 75 && (storyState.totalBountiesDone || 0) >= 260 && (storyState.eliteKills || 0) >= 200) {
+        storyState.currentLevel = 76;
+        storyState.prestigeRank = Math.max(1, storyState.prestigeRank || 1);
+        storyState.prestigeBeasts = 0;
+        storyState.prestigeFoes = 0;
+        storyState.prestigeBosses = 0;
+        storyState.prestigeGoalBeasts = 12;
+        storyState.prestigeGoalFoes = 15;
+        storyState.prestigeGoalBosses = 1;
+        hasLegendTitle = true;
+        playerState.gold += 2500;
+        playerState.health = playerState.maxHealth;
+        advanced = true;
+      }
+
+      // Evige Prestisje-kapitler (Kapittel 76..999+ for 300+ timer fullføring!)
       if (
-        storyState.currentLevel >= 51 &&
-        (storyState.prestigeBeasts || 0) >= (storyState.prestigeGoalBeasts || 10) &&
-        (storyState.prestigeFoes || 0) >= (storyState.prestigeGoalFoes || 12) &&
+        storyState.currentLevel >= 76 &&
+        (storyState.prestigeBeasts || 0) >= (storyState.prestigeGoalBeasts || 12) &&
+        (storyState.prestigeFoes || 0) >= (storyState.prestigeGoalFoes || 15) &&
         (storyState.prestigeBosses || 0) >= (storyState.prestigeGoalBosses || 1)
       ) {
         storyState.currentLevel += 1;
@@ -1036,16 +1119,16 @@ const {
         storyState.prestigeBeasts = 0;
         storyState.prestigeFoes = 0;
         storyState.prestigeBosses = 0;
-        storyState.prestigeGoalBeasts = 10 + storyState.prestigeRank * 2;
-        storyState.prestigeGoalFoes = 12 + storyState.prestigeRank * 2;
+        storyState.prestigeGoalBeasts = 12 + storyState.prestigeRank * 2;
+        storyState.prestigeGoalFoes = 15 + storyState.prestigeRank * 2;
         storyState.prestigeGoalBosses = 1 + Math.floor(storyState.prestigeRank / 3);
-        playerState.gold += 350 + storyState.prestigeRank * 85;
+        playerState.gold += 450 + storyState.prestigeRank * 95;
         playerState.dynamite += 3;
         playerState.health = playerState.maxHealth;
         advanced = true;
       }
 
-      storyState.currentAct = Math.min(12, Math.ceil(storyState.currentLevel / 5));
+      storyState.currentAct = Math.min(15, Math.ceil(storyState.currentLevel / 5));
 
       if (advanced) {
         saveCareerProgress();
@@ -1390,38 +1473,42 @@ const {
 
     function getCompletionData() {
       syncHomesteadStoryCounters();
-      const level = Math.min(50, Math.max(1, storyState.currentLevel || 1));
-      const campCompleted = storyState.currentLevel > 50 ? 50 : Math.max(0, level - 1);
+      const level = Math.min(75, Math.max(1, storyState.currentLevel || 1));
+      const campCompleted = storyState.currentLevel > 75 ? 75 : Math.max(0, level - 1);
       const prestige = Math.max(0, storyState.prestigeRank || 0);
       const bounties = Math.max(0, storyState.totalBountiesDone || completedQuests.length);
-      const horseshoes = Math.min(24, collectedHorseshoeIds.length);
-      const waystones = Math.min(36, collectedWaystoneIds.length);
+      const zoneQuests = mmoSystem && mmoSystem.getTotalZoneQuestsDone ? mmoSystem.getTotalZoneQuestsDone() : 0;
+      const relicsCount = mmoSystem && mmoSystem.getUnlockedRelicCount ? mmoSystem.getUnlockedRelicCount() : 0;
+      const horseshoes = Math.min(36, collectedHorseshoeIds.length);
+      const waystones = Math.min(54, collectedWaystoneIds.length);
       const bosses = countUniqueBossesDefeated();
       const ranchRanks = Math.max(0, storyState.ranchTotalRanks || 0);
-      const hpTailorRanks = Math.max(0, Math.round((Math.min(300, playerState.maxHealth) - 100) / 15));
-      const gearRanks = Math.max(0, currentOutfitTier) + Math.max(0, weaponMasteryRank) + hpTailorRanks;
+      const hpTailorRanks = Math.max(0, Math.round((Math.min(500, playerState.maxHealth) - 100) / 20));
+      const gearRanks = Math.max(0, currentOutfitTier) + Math.max(0, weaponMasteryRank) + hpTailorRanks + relicsCount;
       const kills = Math.max(0, storyState.totalKills || 0);
 
-      const p1 = Math.min(1, campCompleted / 50);
-      const p2 = Math.min(1, prestige / 15);
-      const p3 = Math.min(1, bounties / 300);
-      const p4 = Math.min(1, horseshoes / 24);
-      const p5 = Math.min(1, waystones / 36);
-      const p6 = Math.min(1, bosses / 12);
-      const p7 = Math.min(1, ranchRanks / 85);
-      const p8 = Math.min(1, gearRanks / 40);
-      const p9 = Math.min(1, kills / 3000);
+      const p1 = Math.min(1, campCompleted / 75);
+      const p2 = Math.min(1, prestige / 25);
+      const p3 = Math.min(1, bounties / 450);
+      const p4 = Math.min(1, zoneQuests / 90);
+      const p5 = Math.min(1, horseshoes / 36);
+      const p6 = Math.min(1, waystones / 54);
+      const p7 = Math.min(1, bosses / 16);
+      const p8 = Math.min(1, ranchRanks / 105);
+      const p9 = Math.min(1, gearRanks / 55);
+      const p10 = Math.min(1, kills / 4500);
 
-      const overallFrac = (p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9) / 9;
+      const overallFrac = (p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10) / 10;
       const pct = Math.min(100, Math.round(overallFrac * 1000) / 10);
       const pctStr = pct.toFixed(1);
 
       return {
         pct,
         pctStr,
-        level: storyState.currentLevel > 50 ? 50 : level,
+        level: storyState.currentLevel > 75 ? 75 : level,
         prestige,
         bounties,
+        zoneQuests,
         horseshoes,
         waystones,
         bosses,

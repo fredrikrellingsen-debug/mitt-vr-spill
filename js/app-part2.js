@@ -526,9 +526,9 @@
 
     refreshSheriffHook = () => {
       if (sheriffVanceGroup && sheriffVanceGroup.userData.updateSheriffDialogue) {
-        const quoteIdx = storyState.currentLevel > 50
-          ? 50
-          : Math.max(0, Math.min(50, storyState.currentLevel - 1));
+        const quoteIdx = storyState.currentLevel > 75
+          ? 21
+          : Math.max(0, Math.min(21, storyState.currentLevel - 1));
         sheriffVanceGroup.userData.updateSheriffDialogue(quoteIdx);
       }
     };
@@ -1545,8 +1545,8 @@
     const casingOrigin = new THREE.Vector3();
 
     // Prosjektiler fjernes ved treff, bakken, livstid eller maks rekkevidde (utvidet til +-235m).
-    const PROJECTILE_MAX_HORIZONTAL = 1240;
-    const PROJECTILE_MAX_HEIGHT = 110;
+    const PROJECTILE_MAX_HORIZONTAL = 2050;
+    const PROJECTILE_MAX_HEIGHT = 185;
     const bullets = [];
     const bulletGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6);
     bulletGeo.rotateX(Math.PI / 2);
@@ -2175,7 +2175,7 @@
     // --- 7e. Bevegelse: venstre spak i VR, WASD/piltaster på PC (Kartgrenser -215..+215, 2x fart til hest) ---
     const VR_MOVE_SPEED = 3.1;
     const PC_MOVE_SPEED = 7.4;
-    const PLAY_AREA_LIMIT = 1180;
+    const PLAY_AREA_LIMIT = 1940;
     const SNAP_TURN_ANGLE = Math.PI / 6;
     const SNAP_TURN_COOLDOWN = 0.35;
 

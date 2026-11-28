@@ -459,22 +459,22 @@ export function initWorldEntities(ctx) {
     const banditList = [];
     const nightEnemies = [];
 
-    const SILVERPINE_BOUNDS = { minX: -195, maxX: -90, minZ: -192, maxZ: -90 };
-    const PLAINS_BOUNDS = { minX: -195, maxX: -82, minZ: 82, maxZ: 192 };
-    const WIDE_NORTH_BOUNDS = { minX: -195, maxX: 185, minZ: -195, maxZ: -26 };
-    const MILL_BOUNDS = { minX: -28, maxX: 32, minZ: -198, maxZ: -150 };
-    const CALDERA_BOUNDS = { minX: 148, maxX: 198, minZ: 36, maxZ: 88 };
+    const SILVERPINE_BOUNDS = { minX: -455, maxX: -325, minZ: -455, maxZ: -325 };
+    const PLAINS_BOUNDS = { minX: -465, maxX: -335, minZ: 335, maxZ: 465 };
+    const WIDE_NORTH_BOUNDS = { minX: -380, maxX: 380, minZ: -420, maxZ: -55 };
+    const MILL_BOUNDS = { minX: -40, maxX: 65, minZ: -475, maxZ: -385 };
+    const CALDERA_BOUNDS = { minX: 435, maxX: 525, minZ: 120, maxZ: 210 };
 
     const deerHomes = [
-      { x: -12, z: -34, whiteStag: false },
-      { x: 10, z: -46, whiteStag: false },
-      { x: -8, z: -60, whiteStag: false },
-      { x: 18, z: -66, whiteStag: false },
-      { x: -16, z: -96, whiteStag: false },
-      { x: 12, z: -116, whiteStag: false },
-      // 2 Legendariske Hvite Kronhjorter på NV Silverpine Peak
-      { x: -136, z: -146, whiteStag: true, bounds: SILVERPINE_BOUNDS },
-      { x: -156, z: -128, whiteStag: true, bounds: SILVERPINE_BOUNDS }
+      { x: -16, z: -48, whiteStag: false },
+      { x: 14, z: -58, whiteStag: false },
+      { x: -12, z: -70, whiteStag: false },
+      { x: 22, z: -84, whiteStag: false },
+      { x: -18, z: -102, whiteStag: false },
+      { x: 14, z: -122, whiteStag: false },
+      // 2 Legendariske Hvite Kronhjorter på NV Silverpine Peak (550m unna byen!)
+      { x: -384, z: -398, whiteStag: true, bounds: SILVERPINE_BOUNDS },
+      { x: -404, z: -380, whiteStag: true, bounds: SILVERPINE_BOUNDS }
     ];
 
     function chooseDeerTarget(deer) {
@@ -519,23 +519,23 @@ export function initWorldEntities(ctx) {
     }
 
     const wolfHomes = [
-      { x: -18, z: -48, bounds: FOREST_BOUNDS },
-      { x: 15, z: -36, bounds: FOREST_BOUNDS },
-      { x: -22, z: -92, bounds: FOREST_BOUNDS },
-      { x: 20, z: -108, bounds: FOREST_BOUNDS },
-      // Fjellpumaer (Mountain Cougars) & Alfa-ulver (Alpha Direwolves)
-      { x: -126, z: -118, isCougar: true, bounds: SILVERPINE_BOUNDS },
-      { x: -158, z: -148, isCougar: true, bounds: SILVERPINE_BOUNDS },
-      { x: 66, z: -98, isCougar: true, bounds: WIDE_NORTH_BOUNDS },
-      { x: -148, z: -124, isAlphaWolf: true, bounds: SILVERPINE_BOUNDS },
-      { x: -132, z: -160, isAlphaWolf: true, bounds: SILVERPINE_BOUNDS },
-      { x: -28, z: -128, isAlphaWolf: true, bounds: WIDE_NORTH_BOUNDS },
-      // Frostfang Timber Mill vaktulver + Diablo Caldera Hellhounds
-      { x: -9, z: -167, isAlphaWolf: true, bounds: MILL_BOUNDS },
-      { x: 12, z: -183, isAlphaWolf: true, bounds: MILL_BOUNDS },
-      { x: 165, z: 55, isHellhound: true, bounds: CALDERA_BOUNDS },
-      { x: 184, z: 65, isHellhound: true, bounds: CALDERA_BOUNDS },
-      { x: 174, z: 74, isHellhound: true, bounds: CALDERA_BOUNDS }
+      { x: -22, z: -62, bounds: FOREST_BOUNDS },
+      { x: 18, z: -56, bounds: FOREST_BOUNDS },
+      { x: -24, z: -98, bounds: FOREST_BOUNDS },
+      { x: 24, z: -116, bounds: FOREST_BOUNDS },
+      // Fjellpumaer (Mountain Cougars) & Alfa-ulver (Alpha Direwolves) spredt til Silverpine Peak (550m)!
+      { x: -374, z: -370, isCougar: true, bounds: SILVERPINE_BOUNDS },
+      { x: -406, z: -400, isCougar: true, bounds: SILVERPINE_BOUNDS },
+      { x: 96, z: -145, isCougar: true, bounds: WIDE_NORTH_BOUNDS },
+      { x: -396, z: -376, isAlphaWolf: true, bounds: SILVERPINE_BOUNDS },
+      { x: -380, z: -412, isAlphaWolf: true, bounds: SILVERPINE_BOUNDS },
+      { x: -48, z: -188, isAlphaWolf: true, bounds: WIDE_NORTH_BOUNDS },
+      // Frostfang Timber Mill vaktulver (430m Nord) + Diablo Caldera Hellhounds (505m ØSØ)
+      { x: 3, z: -421, isAlphaWolf: true, bounds: MILL_BOUNDS },
+      { x: 24, z: -437, isAlphaWolf: true, bounds: MILL_BOUNDS },
+      { x: 469, z: 158, isHellhound: true, bounds: CALDERA_BOUNDS },
+      { x: 488, z: 168, isHellhound: true, bounds: CALDERA_BOUNDS },
+      { x: 478, z: 177, isHellhound: true, bounds: CALDERA_BOUNDS }
     ];
 
     function chooseWolfTarget(wolf) {
@@ -589,16 +589,16 @@ export function initWorldEntities(ctx) {
       wolfList.push(wolf);
     }
 
-    // --- Tungt vilt: Grizzlybjørn i Whispering Woods + Præriebison på SV Thunder Plains ---
+    // --- Tungt vilt: Grizzlybjørn i Whispering Woods + Præriebison på SV Thunder Plains (560m) + Old Goliath (430m) ---
     const bearHomes = [
-      { x: -14, z: -96, isBison: false, bounds: { minX: FOREST_BOUNDS.minX, maxX: FOREST_BOUNDS.maxX, minZ: -142, maxZ: -62 } },
-      { x: 16, z: -122, isBison: false, bounds: { minX: FOREST_BOUNDS.minX, maxX: FOREST_BOUNDS.maxX, minZ: -142, maxZ: -62 } },
-      { x: -122, z: 118, isBison: true, bounds: PLAINS_BOUNDS },
-      { x: -152, z: 122, isBison: true, bounds: PLAINS_BOUNDS },
-      { x: -128, z: 152, isBison: true, bounds: PLAINS_BOUNDS },
-      { x: -158, z: 148, isBison: true, bounds: PLAINS_BOUNDS },
-      // Boss #6 ved Frostfang Timber Mill i Nord: Old Goliath (Elder Kodiak Boss!)
-      { x: 2.0, z: -170.5, isOldGoliath: true, bounds: MILL_BOUNDS }
+      { x: -16, z: -104, isBison: false, bounds: { minX: FOREST_BOUNDS.minX, maxX: FOREST_BOUNDS.maxX, minZ: -148, maxZ: -68 } },
+      { x: 18, z: -126, isBison: false, bounds: { minX: FOREST_BOUNDS.minX, maxX: FOREST_BOUNDS.maxX, minZ: -148, maxZ: -68 } },
+      { x: -382, z: 377, isBison: true, bounds: PLAINS_BOUNDS },
+      { x: -412, z: 381, isBison: true, bounds: PLAINS_BOUNDS },
+      { x: -388, z: 411, isBison: true, bounds: PLAINS_BOUNDS },
+      { x: -418, z: 407, isBison: true, bounds: PLAINS_BOUNDS },
+      // Boss #6 ved Frostfang Timber Mill i Nord (430m): Old Goliath (Elder Kodiak Boss!)
+      { x: 14.0, z: -424.5, isOldGoliath: true, bounds: MILL_BOUNDS }
     ];
 
     function chooseBearTarget(bear) {
@@ -622,14 +622,17 @@ export function initWorldEntities(ctx) {
       scene.add(group);
 
       const maxHp = isOldGoliath ? 52 : (isBison ? 9 : 6);
+      const alreadySlainBoss = isOldGoliath && !!storyState.goliathDefeated;
+      if (alreadySlainBoss) group.visible = false;
       const bear = {
         kind: 'bear',
         isBison,
         isOldGoliath,
+        permanentlyDefeated: alreadySlainBoss,
         bounds: opts.bounds || { minX: -148, maxX: 148, minZ: -148, maxZ: -26 },
         group,
-        alive: true,
-        hp: maxHp,
+        alive: !alreadySlainBoss,
+        hp: alreadySlainBoss ? 0 : maxHp,
         maxHp,
         state: 'patrol',
         roared: false,
@@ -649,14 +652,14 @@ export function initWorldEntities(ctx) {
       bearList.push(bear);
     }
 
-    // --- Banditter i byen, Crimson Canyon, Formann Slade, Tog-skarpskyttere, Fort Rattlesnake & Brimstone Ghost Town ---
+    // --- Banditter spredt ut i Crimson Canyon, Gruven, Damptoget, Fort Rattlesnake (550m), Brimstone (560m), Caldera (505m) & Observatory (500m) ---
     const banditDefs = [
-      { pos: new THREE.Vector3(-28, 0, 4), isCaptain: false, faceX: 0, faceZ: 8 },
-      { pos: new THREE.Vector3(32, 0, -16), isCaptain: false, faceX: 0, faceZ: 0 },
-      { pos: new THREE.Vector3(68, 0, -5.5), isCaptain: false, faceX: 40, faceZ: -1.5 },
-      { pos: new THREE.Vector3(80, 0, 6.2), isCaptain: false, faceX: 60, faceZ: -1.5 },
-      { pos: new THREE.Vector3(88, 0, -7.2), isCaptain: false, faceX: 70, faceZ: -1.5 },
-      { pos: new THREE.Vector3(96, 0, 5.0), isCaptain: false, faceX: 78, faceZ: -1.5 },
+      { pos: new THREE.Vector3(64, 0, -6.5), isCaptain: false, faceX: 40, faceZ: -1.5 },
+      { pos: new THREE.Vector3(73, 0, 7.2), isCaptain: false, faceX: 50, faceZ: -1.5 },
+      { pos: new THREE.Vector3(80, 0, -5.5), isCaptain: false, faceX: 58, faceZ: -1.5 },
+      { pos: new THREE.Vector3(86, 0, 6.2), isCaptain: false, faceX: 64, faceZ: -1.5 },
+      { pos: new THREE.Vector3(92, 0, -7.2), isCaptain: false, faceX: 70, faceZ: -1.5 },
+      { pos: new THREE.Vector3(98, 0, 5.0), isCaptain: false, faceX: 78, faceZ: -1.5 },
       { pos: new THREE.Vector3(107, 0, -1.5), isCaptain: true, faceX: 75, faceZ: -1.5 },
       // Level 4 Boss: Formann Slade innerst i Den forlatte Gullgruven (x = 158, z = -1.5)
       { pos: new THREE.Vector3(158, 0, -1.5), isCaptain: false, isForemanSlade: true, faceX: 124, faceZ: -1.5 },
@@ -665,28 +668,28 @@ export function initWorldEntities(ctx) {
       { pos: new THREE.Vector3(-3.0, 0, 78.2), isCaptain: false, isTrainSniper: true, faceX: 0, faceZ: 55 },
       { pos: new THREE.Vector3(7.5, 0, 71.8), isCaptain: false, isTrainSniper: true, faceX: 4, faceZ: 45 },
       { pos: new THREE.Vector3(17.4, 0, 74.8), isCaptain: false, isTrainSniper: true, customGroundY: 1.46, faceX: 12, faceZ: 60 },
-      // Level 11–12: Fort Rattlesnake i Sunscorch Badlands (NØ: 5 Fort-desperadoer + General Cortez Boss!)
-      { pos: new THREE.Vector3(132.5, 0, -121.0), isFortDesperado: true, faceX: 120, faceZ: -105 },
-      { pos: new THREE.Vector3(147.5, 0, -121.0), isFortDesperado: true, faceX: 125, faceZ: -105 },
-      { pos: new THREE.Vector3(134.5, 0, -130.5), isFortDesperado: true, faceX: 140, faceZ: -120 },
-      { pos: new THREE.Vector3(145.5, 0, -130.5), isFortDesperado: true, faceX: 140, faceZ: -120 },
-      { pos: new THREE.Vector3(135.0, 0, -138.0), isFortDesperado: true, faceX: 140, faceZ: -126 },
-      { pos: new THREE.Vector3(140.0, 0, -136.2), isGeneralCortez: true, faceX: 140, faceZ: -120 },
-      // Level 13–14: Brimstone Ghost Town i Devil's Basin (SØ: 4 Brimstone-plyndrere + The Brimstone Marshal Boss!)
-      { pos: new THREE.Vector3(128.0, 0, 133.5), isBrimstoneRaider: true, faceX: 112, faceZ: 125 },
-      { pos: new THREE.Vector3(135.5, 0, 139.5), isBrimstoneRaider: true, faceX: 125, faceZ: 136 },
-      { pos: new THREE.Vector3(146.0, 0, 132.5), isBrimstoneRaider: true, faceX: 135, faceZ: 136 },
-      { pos: new THREE.Vector3(151.5, 0, 139.0), isBrimstoneRaider: true, faceX: 138, faceZ: 136 },
-      { pos: new THREE.Vector3(142.5, 0, 136.0), isBrimstoneMarshal: true, faceX: 125, faceZ: 136 },
-      // Diablo Caldera (Øst-SØ): 2 Obsidian-plyndrere + Boss #7 El Fuego!
-      { pos: new THREE.Vector3(167.0, 0, 66.5), isCalderaRaider: true, isBrimstoneRaider: true, faceX: 150, faceZ: 55 },
-      { pos: new THREE.Vector3(182.5, 0, 55.0), isCalderaRaider: true, isBrimstoneRaider: true, faceX: 165, faceZ: 55 },
-      { pos: new THREE.Vector3(178.5, 0, 62.0), isElFuego: true, faceX: 155, faceZ: 62 },
-      // Raven's Roost Observatory (Vest-NV): 3 Spøkelsesskyttere + Boss #8 Blackfeather!
-      { pos: new THREE.Vector3(-166.5, 0, -61.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -145, faceZ: -55 },
-      { pos: new THREE.Vector3(-183.5, 0, -63.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -165, faceZ: -60 },
-      { pos: new THREE.Vector3(-174.5, 0, -76.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -165, faceZ: -66 },
-      { pos: new THREE.Vector3(-176.0, 0, -69.5), isBlackfeather: true, faceX: -155, faceZ: -62 }
+      // Level 11–12: Fort Rattlesnake i Sunscorch Badlands (NØ 550m: 5 Fort-desperadoer + General Cortez Boss!)
+      { pos: new THREE.Vector3(402.5, 0, -359.0), isFortDesperado: true, faceX: 390, faceZ: -345 },
+      { pos: new THREE.Vector3(417.5, 0, -359.0), isFortDesperado: true, faceX: 395, faceZ: -345 },
+      { pos: new THREE.Vector3(404.5, 0, -368.5), isFortDesperado: true, faceX: 410, faceZ: -358 },
+      { pos: new THREE.Vector3(415.5, 0, -368.5), isFortDesperado: true, faceX: 410, faceZ: -358 },
+      { pos: new THREE.Vector3(405.0, 0, -376.0), isFortDesperado: true, faceX: 410, faceZ: -364 },
+      { pos: new THREE.Vector3(410.0, 0, -374.2), isGeneralCortez: true, faceX: 410, faceZ: -358 },
+      // Level 13–14: Brimstone Ghost Town i Devil's Basin (SØ 560m: 4 Brimstone-plyndrere + The Brimstone Marshal Boss!)
+      { pos: new THREE.Vector3(398.0, 0, 387.5), isBrimstoneRaider: true, faceX: 382, faceZ: 380 },
+      { pos: new THREE.Vector3(405.5, 0, 393.5), isBrimstoneRaider: true, faceX: 395, faceZ: 390 },
+      { pos: new THREE.Vector3(416.0, 0, 386.5), isBrimstoneRaider: true, faceX: 405, faceZ: 390 },
+      { pos: new THREE.Vector3(421.5, 0, 393.0), isBrimstoneRaider: true, faceX: 408, faceZ: 390 },
+      { pos: new THREE.Vector3(412.5, 0, 390.0), isBrimstoneMarshal: true, faceX: 395, faceZ: 390 },
+      // Diablo Caldera (Øst-SØ 505m): 2 Obsidian-plyndrere + Boss #7 El Fuego!
+      { pos: new THREE.Vector3(471.0, 0, 169.5), isCalderaRaider: true, isBrimstoneRaider: true, faceX: 455, faceZ: 158 },
+      { pos: new THREE.Vector3(486.5, 0, 158.0), isCalderaRaider: true, isBrimstoneRaider: true, faceX: 470, faceZ: 158 },
+      { pos: new THREE.Vector3(482.5, 0, 165.0), isElFuego: true, faceX: 460, faceZ: 165 },
+      // Raven's Roost Observatory (Vest-NV 500m): 3 Spøkelsesskyttere + Boss #8 Blackfeather!
+      { pos: new THREE.Vector3(-460.5, 0, -168.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -440, faceZ: -162 },
+      { pos: new THREE.Vector3(-477.5, 0, -170.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -460, faceZ: -167 },
+      { pos: new THREE.Vector3(-468.5, 0, -183.5), isObservatoryOutlaw: true, isFortDesperado: true, faceX: -460, faceZ: -173 },
+      { pos: new THREE.Vector3(-470.0, 0, -176.5), isBlackfeather: true, faceX: -450, faceZ: -169 }
     ];
 
     function createBanditFromDef(def, index) {
@@ -732,6 +735,15 @@ export function initWorldEntities(ctx) {
                   ? 8
                   : (def.isBrimstoneRaider ? 6 : (def.isFortDesperado ? 5 : (def.isTrainSniper ? 4 : 3))))))));
       const maxHp = Math.round(baseHp * getPrestigeHpMult());
+      const alreadySlainBanditBoss = Boolean(
+        (def.isCaptain && storyState.captainDefeated) ||
+        (def.isForemanSlade && storyState.sladeDefeated) ||
+        (def.isGeneralCortez && storyState.cortezDefeated) ||
+        (def.isBrimstoneMarshal && storyState.brimstoneMarshalDefeated) ||
+        (def.isElFuego && storyState.elFuegoDefeated) ||
+        (def.isBlackfeather && storyState.blackfeatherDefeated)
+      );
+      if (alreadySlainBanditBoss) group.visible = false;
       const bandit = {
         kind: 'bandit',
         isCaptain: !!def.isCaptain,
@@ -745,14 +757,15 @@ export function initWorldEntities(ctx) {
         isBlackfeather: !!def.isBlackfeather,
         isCalderaRaider: !!def.isCalderaRaider,
         isObservatoryOutlaw: !!def.isObservatoryOutlaw,
+        permanentlyDefeated: alreadySlainBanditBoss,
         baseHp,
         customGroundY: def.customGroundY,
         group,
         muzzle: group.userData.muzzle,
-        alive: true,
-        hp: maxHp,
+        alive: !alreadySlainBanditBoss,
+        hp: alreadySlainBanditBoss ? 0 : maxHp,
         maxHp,
-        active: true,
+        active: !alreadySlainBanditBoss,
         cooldown: 1.2 + (index % 4) * 0.4,
         spawn: spawnGrounded,
         baseYaw: group.rotation.y,
@@ -779,19 +792,19 @@ export function initWorldEntities(ctx) {
       new THREE.Vector3(-146, -6.5, -5.5),
       new THREE.Vector3(-154, -6.5, 3.5),
       new THREE.Vector3(-162, -6.5, -1.5),
-      // Index 11..13: Brimstone Revenants (aktive dag & natt i SØ Brimstone Ghost Town!)
-      new THREE.Vector3(132, 0, 143),
-      new THREE.Vector3(148, 0, 128),
-      new THREE.Vector3(154, 0, 144),
-      // Index 14..17: Wendigo Stalkers (aktive dag & natt ved SV Steinringen / dyp skog!)
-      new THREE.Vector3(-128, 0, 142),
-      new THREE.Vector3(-152, 0, 130),
-      new THREE.Vector3(-142, 0, 152),
-      new THREE.Vector3(-145, 0, -148),
-      // Index 18..20: Dead Man's Oasis voktere + Boss #5 Sandwraith King (Sør: x=-6, z=168)!
-      new THREE.Vector3(-16, 0, 163),
-      new THREE.Vector3(4, 0, 163),
-      new THREE.Vector3(-6, 0, 173.5)
+      // Index 11..13: Brimstone Revenants (aktive dag & natt i SØ Brimstone Ghost Town, 560m!)
+      new THREE.Vector3(402, 0, 397),
+      new THREE.Vector3(418, 0, 382),
+      new THREE.Vector3(424, 0, 398),
+      // Index 14..17: Wendigo Stalkers (aktive dag & natt ved SV Steinringen 560m / Silverpine 550m!)
+      new THREE.Vector3(-388, 0, 401),
+      new THREE.Vector3(-412, 0, 389),
+      new THREE.Vector3(-402, 0, 411),
+      new THREE.Vector3(-395, 0, -400),
+      // Index 18..20: Dead Man's Oasis voktere + Boss #5 Sandwraith King (Sør 420m: x=-18, z=420)!
+      new THREE.Vector3(-28, 0, 415),
+      new THREE.Vector3(-8, 0, 415),
+      new THREE.Vector3(-18, 0, 425.5)
     ];
 
     function chooseNightWanderAwayTarget(enemy) {
@@ -830,7 +843,8 @@ export function initWorldEntities(ctx) {
       const sp = nightSpawnPoints[index];
       const spawnY = isCatacomb ? -6.5 : getTerrainHeight(sp.x, sp.z);
       group.position.set(sp.x, spawnY, sp.z);
-      group.visible = isCatacomb || isAlwaysActiveSurface;
+      const alreadySlainNightBoss = isSandwraithBoss && !!storyState.sandwraithDefeated;
+      group.visible = !alreadySlainNightBoss && (isCatacomb || isAlwaysActiveSurface);
       scene.add(group);
 
       const baseHp = isSandwraithBoss ? 48 : (isWendigoStalker ? 9 : ((isBrimstoneRevenant || isOasisStalker) ? 7 : (isCatacomb ? 5 : 3)));
@@ -843,10 +857,11 @@ export function initWorldEntities(ctx) {
         isOasisStalker,
         isSandwraithBoss,
         isAlwaysActiveSurface,
+        permanentlyDefeated: alreadySlainNightBoss,
         baseHp,
         group,
-        alive: isCatacomb || isAlwaysActiveSurface,
-        hp: maxHp,
+        alive: !alreadySlainNightBoss && (isCatacomb || isAlwaysActiveSurface),
+        hp: alreadySlainNightBoss ? 0 : maxHp,
         maxHp,
         burning: false,
         burnTimer: 0,
@@ -942,11 +957,11 @@ export function initWorldEntities(ctx) {
     };
     registerEntityAnimations(bossEnemy, nightAnimationClips);
 
-    // --- Ur-Boss i SV Steinringen (Level 16+ / Prestisje): The Ancient Wendigo (-140, 136) ---
-    const wendigoBossHomePos = new THREE.Vector3(-135.5, getTerrainHeight(-135.5, 136.0), 136.0);
+    // --- Ur-Boss i SV Steinringen (560m SV): The Ancient Wendigo (-400, 395) ---
+    const wendigoBossHomePos = new THREE.Vector3(-395.5, getTerrainHeight(-395.5, 395.0), 395.0);
     const wendigoBossGroup = createAncientWendigoBossModel ? createAncientWendigoBossModel() : createBossVampireModel();
     wendigoBossGroup.position.copy(wendigoBossHomePos);
-    faceToward(wendigoBossGroup, -110, 110);
+    faceToward(wendigoBossGroup, -360, 360);
     wendigoBossGroup.visible = false;
     scene.add(wendigoBossGroup);
 
@@ -1411,19 +1426,27 @@ export function initWorldEntities(ctx) {
 
       bear.alive = false;
       bear.deathTimer = 1.3;
-      bear.respawnTimer = bear.isOldGoliath ? 72 : 32;
+      // Old Goliath er en unik verdensboss og forblir PERMANENT beseiret (ingen respawn!)
+      if (bear.isOldGoliath) {
+        bear.respawnTimer = 0;
+        bear.permanentlyDefeated = true;
+      } else {
+        bear.respawnTimer = 34;
+      }
       bear.group.rotation.z = 0;
       setEntityAnimation(bear, bear.hasDeathClip ? 'Death' : 'Idle');
 
       if (bear.isOldGoliath) {
+        const gGold = scaleGoldReward(220);
         playerState.food += 5 + (S.extraFoodBonus || 0);
         playerState.pelt += 5 + (S.extraPeltBonus || 0);
-        playerState.gold += scaleGoldReward(125);
+        playerState.gold += gGold;
         storyState.goliathDefeated = true;
         storyState.grizzlyDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().goliathBarTitle || 'OLD GOLIATH', gGold, 280, true);
       } else if (bear.isBison) {
         playerState.food += 4 + (S.extraFoodBonus || 0);
         playerState.pelt += 3 + (S.extraPeltBonus || 0);
@@ -1464,50 +1487,66 @@ export function initWorldEntities(ctx) {
       bandit.alive = false;
       bandit.active = false;
       bandit.deathTimer = 1.2;
-      bandit.respawnTimer = (
+      const isUniqueBanditBoss = Boolean(
         bandit.isGeneralCortez || bandit.isBrimstoneMarshal ||
         bandit.isElFuego || bandit.isBlackfeather ||
         bandit.isCaptain || bandit.isForemanSlade
-      ) ? 75 : 24;
+      );
+      if (isUniqueBanditBoss) {
+        bandit.respawnTimer = 0;
+        bandit.permanentlyDefeated = true;
+      } else {
+        bandit.respawnTimer = 28;
+      }
       bandit.group.rotation.z = 0;
       setEntityAnimation(bandit, bandit.hasDeathClip ? 'Death' : 'Idle');
 
       const banditQuestTags = ['bandit_any', 'combat_any', 'bandit'];
       if (bandit.isElFuego) {
-        playerState.gold += scaleGoldReward(140);
+        const g = scaleGoldReward(260);
+        playerState.gold += g;
         storyState.elFuegoDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         banditQuestTags.push('el_fuego', 'caldera_foe', 'elite_foe', 'any_boss');
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().elFuegoBarTitle || 'EL FUEGO', g, 310, true);
       } else if (bandit.isBlackfeather) {
-        playerState.gold += scaleGoldReward(135);
+        const g = scaleGoldReward(250);
+        playerState.gold += g;
         storyState.blackfeatherDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         banditQuestTags.push('blackfeather', 'observatory_foe', 'elite_foe', 'any_boss');
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().blackfeatherBarTitle || 'BLACKFEATHER', g, 310, true);
       } else if (bandit.isGeneralCortez) {
-        playerState.gold += scaleGoldReward(75);
+        const g = scaleGoldReward(185);
+        playerState.gold += g;
         storyState.cortezDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         banditQuestTags.push('cortez', 'fort_bandit', 'elite_foe', 'any_boss');
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().cortezBarTitle || 'GENERAL CORTEZ', g, 240, true);
       } else if (bandit.isBrimstoneMarshal) {
-        playerState.gold += scaleGoldReward(90);
+        const g = scaleGoldReward(210);
+        playerState.gold += g;
         storyState.brimstoneMarshalDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         banditQuestTags.push('marshal', 'brimstone_foe', 'elite_foe', 'any_boss');
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().marshalBarTitle || 'BRIMSTONE MARSHAL', g, 260, true);
       } else if (bandit.isForemanSlade) {
-        playerState.gold += scaleGoldReward(50);
+        const g = scaleGoldReward(120);
+        playerState.gold += g;
         storyState.sladeDefeated = true;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         banditQuestTags.push('mine_action', 'elite_foe', 'any_boss');
-        playGoldPickupSound();
+        playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward('FOREMAN SLADE', g, 160, true);
       } else if (bandit.isFortDesperado) {
         playerState.gold += scaleGoldReward(18);
         storyState.fortBanditsKilled = (storyState.fortBanditsKilled || 0) + 1;
@@ -1531,12 +1570,14 @@ export function initWorldEntities(ctx) {
         storyState.trainSnipersKilled += 1;
         banditQuestTags.push('train_sniper', 'elite_foe');
       } else if (bandit.isCaptain) {
-        playerState.gold += scaleGoldReward(35);
+        const g = scaleGoldReward(95);
+        playerState.gold += g;
         storyState.captainDefeated = true;
         storyState.act2Bandits += 1;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
         banditQuestTags.push('elite_foe', 'any_boss');
-        playGoldPickupSound();
+        playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward('CAPTAIN IRON-JAW', g, 130, true);
       } else {
         playerState.gold += scaleGoldReward(10);
         storyState.act2Bandits += 1;
@@ -1555,7 +1596,12 @@ export function initWorldEntities(ctx) {
       enemy.igniteTimer = 0;
       enemy.group.visible = false;
       enemy.group.scale.setScalar(1);
-      enemy.respawnTimer = enemy.isSandwraithBoss ? 75 : ((enemy.isCatacombGuardian || enemy.isAlwaysActiveSurface) ? 36 : 15);
+      if (enemy.isSandwraithBoss) {
+        enemy.respawnTimer = 0;
+        enemy.permanentlyDefeated = true;
+      } else {
+        enemy.respawnTimer = (enemy.isCatacombGuardian || enemy.isAlwaysActiveSurface) ? 38 : 18;
+      }
       setEntityAnimation(enemy, 'Idle');
 
       nightDeathImpactPosition.copy(enemy.group.position);
@@ -1565,15 +1611,17 @@ export function initWorldEntities(ctx) {
 
       const nightQuestTags = ['night_any', 'combat_any', 'night'];
       if (enemy.isSandwraithBoss) {
-        playerState.gold += scaleGoldReward(130);
+        const g = scaleGoldReward(240);
+        playerState.gold += g;
         playerState.pelt += 3;
         storyState.sandwraithDefeated = true;
         storyState.oasisFoesKilled = (storyState.oasisFoesKilled || 0) + 1;
         storyState.eclipseKills = (storyState.eclipseKills || 0) + 1;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
         nightQuestTags.push('sandwraith', 'oasis_foe', 'any_boss', 'elite_foe');
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().sandwraithBarTitle || 'SANDWRAITH KING', g, 290, true);
       } else if (enemy.isOasisStalker) {
         playerState.gold += scaleGoldReward(24);
         storyState.oasisFoesKilled = (storyState.oasisFoesKilled || 0) + 1;
@@ -1655,13 +1703,15 @@ export function initWorldEntities(ctx) {
       storyState.bossDefeated = true;
       storyState.totalKills = (storyState.totalKills || 0) + 1;
       storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-      if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+      if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
       S.grantLegendTitle();
-      playerState.gold += scaleGoldReward(120);
+      const mGold = scaleGoldReward(240);
+      playerState.gold += mGold;
       playerState.health = playerState.maxHealth || 100;
 
       recordQuestKill(['night_any', 'vampire_or_catacomb', 'malakor', 'any_boss', 'elite_foe', 'combat_any', 'night']);
       playBossVictoryFanfare();
+      if (S.onBossSlainReward) S.onBossSlainReward(L().bossBarTitle || 'LORD MALAKOR', mGold, 340, true);
       checkStoryProgression();
       updateStatusUI();
     }
@@ -1693,11 +1743,13 @@ export function initWorldEntities(ctx) {
         storyState.wendigoBossDefeated = true;
         storyState.totalKills = (storyState.totalKills || 0) + 1;
         storyState.eliteKills = (storyState.eliteKills || 0) + 1;
-        if (storyState.currentLevel >= 51) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
-        playerState.gold += scaleGoldReward(110);
+        if (storyState.currentLevel >= 76) storyState.prestigeBosses = (storyState.prestigeBosses || 0) + 1;
+        const wGold = scaleGoldReward(230);
+        playerState.gold += wGold;
         playerState.pelt += 4;
         recordQuestKill(['night_any', 'wendigo', 'wendigo_boss', 'any_boss', 'elite_foe', 'combat_any', 'night']);
         playBossVictoryFanfare();
+        if (S.onBossSlainReward) S.onBossSlainReward(L().wendigoBossBarTitle || 'ANCIENT WENDIGO', wGold, 320, true);
         checkStoryProgression();
         updateStatusUI();
       }
@@ -2116,17 +2168,17 @@ export function initWorldEntities(ctx) {
       for (const bear of bearList) {
         if (!bear.alive) {
           updateFallingEntity(bear, dt);
-          if (bear.respawnTimer > 0) {
+          if (!bear.permanentlyDefeated && !bear.isOldGoliath && bear.respawnTimer > 0) {
             bear.respawnTimer -= dt;
             if (bear.respawnTimer <= 0) respawnBear(bear);
           }
           continue;
         }
         if (!bear.group.visible) continue;
-
-        bear.attackAnimTimer = Math.max(0, bear.attackAnimTimer - dt);
         const dx = playerRig.position.x - bear.group.position.x;
         const dz = playerRig.position.z - bear.group.position.z;
+        if (dx * dx + dz * dz > 145 * 145) continue;
+        bear.attackAnimTimer = Math.max(0, bear.attackAnimTimer - dt);
         const distance = Math.hypot(dx, dz);
         let movingSpeed = 0;
 
@@ -2240,7 +2292,8 @@ export function initWorldEntities(ctx) {
         const activeAtNightToo = bandit.isForemanSlade || bandit.isBrimstoneMarshal || bandit.isGeneralCortez;
         if (!bandit.alive) {
           updateFallingEntity(bandit, dt);
-          if ((!S.isNight || activeAtNightToo) && !(bandit.isCaptain && storyState.captainDefeated && storyState.currentLevel < 18) && bandit.respawnTimer > 0) {
+          if (bandit.permanentlyDefeated) continue;
+          if ((!S.isNight || activeAtNightToo) && bandit.respawnTimer > 0) {
             bandit.respawnTimer -= dt;
             if (bandit.respawnTimer <= 0) {
               bandit.maxHp = Math.round((bandit.baseHp || 3) * getPrestigeHpMult());
@@ -2273,10 +2326,11 @@ export function initWorldEntities(ctx) {
 
         if (!bandit.active || (S.isNight && !activeAtNightToo)) continue;
 
-        bandit.attackAnimTimer = Math.max(0, bandit.attackAnimTimer - dt);
-
         const dx = playerRig.position.x - bandit.group.position.x;
         const dz = playerRig.position.z - bandit.group.position.z;
+        if (dx * dx + dz * dz > 145 * 145) continue;
+
+        bandit.attackAnimTimer = Math.max(0, bandit.attackAnimTimer - dt);
         const distance = Math.hypot(dx, dz);
         const aggroDist = (bandit.isGeneralCortez || bandit.isBrimstoneMarshal)
           ? 34
@@ -2312,6 +2366,7 @@ export function initWorldEntities(ctx) {
         const isCatacomb = !!enemy.isCatacombGuardian;
         const isAlwaysSurface = !!enemy.isAlwaysActiveSurface;
         if (!enemy.group.visible) {
+          if (enemy.permanentlyDefeated || enemy.isSandwraithBoss) continue;
           if ((S.isNight || isCatacomb || isAlwaysSurface) && !enemy.alive && !enemy.burning && enemy.respawnTimer > 0) {
             enemy.respawnTimer -= dt;
             if (enemy.respawnTimer <= 0) {
