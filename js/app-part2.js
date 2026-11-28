@@ -660,14 +660,115 @@
       }
     }
 
+    // --- Romlig kollisjonsrutenett: bare kolliderere innenfor ~15 m sjekkes ---
+    const COLLIDER_CELL = 10;
+    let colliderGrid = null;
+    let colliderGridStamp = -1;
+    let colliderQueryId = 0;
+    const colliderQueryList = [];
+
+    function colliderWorldAabb(c, out) {
+      if (!c.group) {
+        out[0] = c.minX; out[1] = c.maxX; out[2] = c.minZ; out[3] = c.maxZ;
+        return out;
+      }
+      // Rotert lokal boks: projiser de fire hjørnene
+      const lx0 = c.minX, lx1 = c.maxX, lz0 = c.minZ, lz1 = c.maxZ;
+      const cs = c.cos, sn = c.sin;
+      const ax = c.ox + lx0 * cs + lz0 * sn;
+      const az = c.oz - lx0 * sn + lz0 * cs;
+      const bx = c.ox + lx1 * cs + lz0 * sn;
+      const bz = c.oz - lx1 * sn + lz0 * cs;
+      const cx = c.ox + lx1 * cs + lz1 * sn;
+      const cz = c.oz - lx1 * sn + lz1 * cs;
+      const dx = c.ox + lx0 * cs + lz1 * sn;
+      const dz = c.oz - lx0 * sn + lz1 * cs;
+      out[0] = Math.min(ax, bx, cx, dx); out[1] = Math.max(ax, bx, cx, dx);
+      out[2] = Math.min(az, bz, cz, dz); out[3] = Math.max(az, bz, cz, dz);
+      return out;
+    }
+
+    const colliderAabbTmp = [0, 0, 0, 0];
+    function rebuildColliderGrid() {
+      colliderGrid = new Map();
+      for (let i = 0; i < wallColliders.length; i++) {
+        const c = wallColliders[i];
+        colliderWorldAabb(c, colliderAabbTmp);
+        const x0 = Math.floor(colliderAabbTmp[0] / COLLIDER_CELL);
+        const x1 = Math.floor(colliderAabbTmp[1] / COLLIDER_CELL);
+        const z0 = Math.floor(colliderAabbTmp[2] / COLLIDER_CELL);
+        const z1 = Math.floor(colliderAabbTmp[3] / COLLIDER_CELL);
+        if ((x1 - x0 + 1) * (z1 - z0 + 1) > 2500) continue;
+        for (let gx = x0; gx <= x1; gx++) {
+          for (let gz = z0; gz <= z1; gz++) {
+            const key = gx * 73856093 ^ gz * 19349663;
+            let arr = colliderGrid.get(key);
+            if (!arr) { arr = []; colliderGrid.set(key, arr); }
+            arr.push(c);
+          }
+        }
+      }
+      colliderGridStamp = wallColliders.length;
+    }
+
+    // Returnerer en gjenbrukt liste (ingen allokering) med kandidater rundt punktet.
+    function collidersNear(x, z, radius) {
+      colliderQueryList.length = 0;
+      if (!colliderGrid || colliderGridStamp !== wallColliders.length) {
+        for (let i = 0; i < wallColliders.length; i++) colliderQueryList.push(wallColliders[i]);
+        colliderGridStamp = -1;
+        return colliderQueryList;
+      }
+      colliderQueryId++;
+      const pad = radius + 1.4;
+      const x0 = Math.floor((x - pad) / COLLIDER_CELL);
+      const x1 = Math.floor((x + pad) / COLLIDER_CELL);
+      const z0 = Math.floor((z - pad) / COLLIDER_CELL);
+      const z1 = Math.floor((z + pad) / COLLIDER_CELL);
+      for (let gx = x0; gx <= x1; gx++) {
+        for (let gz = z0; gz <= z1; gz++) {
+          const arr = colliderGrid.get(gx * 73856093 ^ gz * 19349663);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const c = arr[i];
+            if (c._qId === colliderQueryId) continue;
+            c._qId = colliderQueryId;
+            colliderQueryList.push(c);
+          }
+        }
+      }
+      return colliderQueryList;
+    }
+
+    // Brukes av auto-kollisjonsgeneratoren for å unngå dobbeltbokser.
+    function isPointInAnyCollider(wx, wy, wz) {
+      const list = collidersNear(wx, wz, 2.5);
+      for (let i = 0; i < list.length; i++) {
+        const collider = list[i];
+        if (collider.disabled || (collider.source && collider.source.disabled)) continue;
+        if (collider.minY !== undefined && wy < collider.minY) continue;
+        if (wy > collider.maxY) continue;
+        let localX, localZ;
+        if (collider.group) {
+          const dx = wx - collider.ox, dz = wz - collider.oz;
+          localX = dx * collider.cos - dz * collider.sin;
+          localZ = dx * collider.sin + dz * collider.cos;
+        } else { localX = wx; localZ = wz; }
+        if (localX >= collider.minX && localX <= collider.maxX && localZ >= collider.minZ && localZ <= collider.maxZ) return true;
+      }
+      return false;
+    }
+
     // Glatt vegg-glidning med ekte Sirkel-mot-OBB nærmeste-punkt-projeksjon (0 objektallokeringer per frame)
     function resolveWallCollisions(position, radius, blockOpenSafeDoor = false) {
       const rSq = radius * radius;
+      const list = collidersNear(position.x, position.z, radius);
+      const listCount = list.length;
       for (let pass = 0; pass < 3; pass++) {
         let moved = false;
 
-        for (let i = 0; i < wallColliders.length; i++) {
-          const collider = wallColliders[i];
+        for (let i = 0; i < listCount; i++) {
+          const collider = list[i];
           if (collider.disabled || (collider.source && collider.source.disabled)) continue;
           if (collider.isSafeHouseDoor && safeHouseDoorOpen && !blockOpenSafeDoor) continue;
           if (collider.minY !== undefined && (position.y + 1.65) <= collider.minY) continue;
@@ -731,8 +832,10 @@
     const resolveCircleAgainstWalls = resolveWallCollisions;
 
     function pointHitsSolidWall(wx, wy, wz) {
-      for (let i = 0; i < wallColliders.length; i++) {
-        const collider = wallColliders[i];
+      const nearList = collidersNear(wx, wz, 0.8);
+      const nearCount = nearList.length;
+      for (let i = 0; i < nearCount; i++) {
+        const collider = nearList[i];
         if (collider.disabled || (collider.source && collider.source.disabled)) continue;
         if (collider.minY !== undefined && wy < collider.minY) continue;
         if (wy > collider.maxY) continue;
@@ -2385,6 +2488,9 @@
       if ((e.code === 'KeyR' || keyLower === 'r') && !e.repeat && !renderer.xr.isPresenting) {
         if (toggleHorseMountHook) toggleHorseMountHook();
       }
+      if ((e.code === 'KeyY' || keyLower === 'y') && !e.repeat && !renderer.xr.isPresenting) {
+        if (typeof toggleEyeHeightMode === 'function') toggleEyeHeightMode();
+      }
       if ((e.code === 'KeyT' || keyLower === 't') && !e.repeat && !renderer.xr.isPresenting) resetTargets();
       if ((e.code === 'KeyN' || keyLower === 'n') && !e.repeat && !renderer.xr.isPresenting) toggleDayNight();
       if ((e.code === 'KeyJ' || keyLower === 'j') && !e.repeat && !renderer.xr.isPresenting) {
@@ -2433,4 +2539,3 @@
         pcKeys[code] = false;
       });
     });
-
