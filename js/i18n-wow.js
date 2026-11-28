@@ -72,7 +72,11 @@ export const WOW_WESTERN_LOOT_TABLE = [
   { id: 'thunderfury_cylinder', rarity: 'legendary', color: '#ff9429', power: 90, dmgPct: 30, hpBonus: 30, goldPct: 15, critPct: 12, enName: 'Thunderfury, Blessed Cylinder of the West', noName: 'Tordenstorm, Vestens Velsignede Tønne' },
   { id: 'sulfuras_anvil_brand', rarity: 'legendary', color: '#ff9429', power: 92, dmgPct: 28, hpBonus: 45, goldPct: 15, critPct: 10, enName: 'Sulfuras, Forged Brand of El Fuego', noName: 'Sulfuras, El Fuegos Ildstempel' },
   { id: 'malakor_blood_chalice', rarity: 'legendary', color: '#ff9429', power: 95, dmgPct: 26, hpBonus: 45, goldPct: 22, critPct: 10, enName: 'Crimson Chalice of Lord Malakor', noName: 'Lord Malakors Evige Blodkalk' },
-  { id: 'high_marshal_star', rarity: 'legendary', color: '#ff9429', power: 100, dmgPct: 34, hpBonus: 40, goldPct: 25, critPct: 14, enName: 'Grand Marshal Star of Dustwood', noName: 'Stormarskalkens Gullstjerne' }
+  { id: 'high_marshal_star', rarity: 'legendary', color: '#ff9429', power: 100, dmgPct: 34, hpBonus: 40, goldPct: 25, critPct: 14, enName: 'Grand Marshal Star of Dustwood', noName: 'Stormarskalkens Gullstjerne' },
+  { id: 'redwood_totem_pelt', rarity: 'epic', color: '#c66bff', power: 68, dmgPct: 22, hpBonus: 38, goldPct: 14, critPct: 8, enName: 'Monarch Cloak of Redwood Hollow', noName: 'Kongekappen fra Redwood Hollow' },
+  { id: 'saltflat_chronometer', rarity: 'epic', color: '#c66bff', power: 72, dmgPct: 25, hpBonus: 25, goldPct: 18, critPct: 11, enName: "Colonel Vargas's Rail Chronometer", noName: 'Oberst Vargas sitt Jernbaneur' },
+  { id: 'glacier_fang_medallion', rarity: 'legendary', color: '#ff9429', power: 104, dmgPct: 35, hpBonus: 50, goldPct: 24, critPct: 15, enName: 'Frostfang Medallion of the Fjord', noName: 'Isfjordens Fenrir-medaljong' },
+  { id: 'eternal_frontier_crown', rarity: 'legendary', color: '#ff9429', power: 112, dmgPct: 40, hpBonus: 60, goldPct: 30, critPct: 16, enName: 'Sovereign Badge of the 300h Frontier', noName: 'Grenselandets Evige Herskerstjerne' }
 ];
 
 export const WOW_ZONE_NPCS = [
@@ -156,8 +160,8 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_boone',
-    x: -3.4,
-    z: -26.5,
+    x: -3.8,
+    z: -42.5,
     yaw: 0.25,
     hatColor: 0x6e4726,
     coatColor: 0x5c3d1e,
@@ -234,7 +238,7 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_ezekiel',
-    x: 61.5,
+    x: 74.5,
     z: 3.6,
     yaw: -1.45,
     hatColor: 0x8c683a,
@@ -312,7 +316,7 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_solomon',
-    x: -59.5,
+    x: -72.5,
     z: -3.4,
     yaw: 1.45,
     hatColor: 0x221d1a,
@@ -390,8 +394,8 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_tallfeather',
-    x: -119.5,
-    z: 131.5,
+    x: -380.0,
+    z: 390.0,
     yaw: 0.85,
     hatColor: 0xc99c5e,
     coatColor: 0x6b4423,
@@ -468,8 +472,8 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_dusty',
-    x: -10.5,
-    z: 154.0,
+    x: -22.5,
+    z: 406.0,
     yaw: 2.8,
     hatColor: 0xc29b61,
     coatColor: 0x8a6940,
@@ -546,8 +550,8 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_mcgraw',
-    x: 157.5,
-    z: 58.0,
+    x: 461.5,
+    z: 161.0,
     yaw: -1.6,
     hatColor: 0x2b2420,
     coatColor: 0x4a1d14,
@@ -624,8 +628,8 @@ export const WOW_ZONE_NPCS = [
   },
   {
     id: 'npc_sadie',
-    x: 136.0,
-    z: -113.5,
+    x: 406.0,
+    z: -351.0,
     yaw: 0.35,
     hatColor: 0x3b2c20,
     coatColor: 0x5e1924,
@@ -697,6 +701,318 @@ export const WOW_ZONE_NPCS = [
         noLore: 'Beseir tre valgfrie verdensbosser alene eller sammen med venner i Co-op for å krone legenden din!',
         enTask: 'Defeat any 3 World Bosses',
         noTask: 'Beseir 3 valgfrie verdensbosser'
+      }
+    ]
+  },
+  {
+    id: 'npc_hank',
+    x: -1456.0,
+    z: -304.0,
+    yaw: 0.25,
+    hatColor: 0x4b3322,
+    coatColor: 0x2f4a32,
+    style: 'tailor',
+    enName: 'Timber-Boss Hank',
+    noName: 'Skogformann Hank',
+    enZone: 'Redwood Hollow (Far West)',
+    noZone: 'Redwood Hollow (Kjempeskogen)',
+    quests: [
+      {
+        id: 'hk_1', targetType: 'moose', goal: 3, xp: 185, gold: 115, food: 4,
+        enTitle: 'Giants Beneath the Sequoias',
+        noTitle: 'Kjemper under Redwood-trærne',
+        enLore: 'Welcome to Redwood Hollow, 1.5 kilometers west of Dustwood! Massive bull moose roam the misty gorge—harvest three to stock our lumber camp.',
+        noLore: 'Velkommen til Redwood Hollow, 1,5 kilometer vest for Dustwood! Mektige kronelger vandrer i tåkedalen — fell tre stykker til leiren vår.',
+        enTask: 'Hunt 3 Bull Moose in Redwood Valley ⇐',
+        noTask: 'Jakt 3 kronelg i Redwood-dalen ⇐'
+      },
+      {
+        id: 'hk_2', targetType: 'bighorn', goal: 4, xp: 195, gold: 125, pelts: 3,
+        enTitle: 'Horns of the Mist Crags',
+        noTitle: 'Hornene i Tåkeklippene',
+        enLore: 'Sure-footed Bighorn Rams leap across the western cliffs. Track down four rams for warm mountain pelts!',
+        noLore: 'Fjellbukker klatrer langs de bratte vestklippene. Spor opp fire fjellbukker for varme vinterfeller!',
+        enTask: 'Hunt 4 Bighorn Mountain Rams ⇐',
+        noTask: 'Jakt 4 alpine fjellbukker ⇐'
+      },
+      {
+        id: 'hk_3', targetType: 'boar', goal: 4, xp: 205, gold: 130, food: 4,
+        enTitle: 'Razorbacks in the Ferns',
+        noTitle: 'Villsvin i Bregneskogen',
+        enLore: 'Fierce Razorback Boars charge our timber mules on sight! Clear four boars from the redwood trails.',
+        noLore: 'Aggressive villsvin angriper tømmervognene våre! Rens fire villsvin fra skogsstiene.',
+        enTask: 'Hunt 4 Razorback Wild Boars ⇐',
+        noTask: 'Jakt 4 villsvin i skogen ⇐'
+      },
+      {
+        id: 'hk_4', targetType: 'dire_kodiak', goal: 4, xp: 245, gold: 155, pelts: 4,
+        enTitle: 'Fury of the Redwood Kodiaks',
+        noTitle: 'Redwood-kampbjørnenes Vrede',
+        enLore: 'Scarred Dire Grizzlies guard Twin-Falls Gorge! Bring down four of those apex beasts before they overrun the hollow.',
+        noLore: 'Arrete Redwood-kampbjørner vokter juvet! Bekjemp fire av rovdyrene før de stormer tømmerbyen.',
+        enTask: 'Defeat 4 Redwood Dire Grizzlies ⇐',
+        noTask: 'Bekjemp 4 Redwood-kampbjørner ⇐'
+      },
+      {
+        id: 'hk_5', targetType: 'waystone', goal: 3, xp: 240, gold: 150, lootId: 'redwood_totem_pelt',
+        enTitle: 'Ancient Cairns of the Western Mist',
+        noTitle: 'Steinvardene i Vesttåken',
+        enLore: 'Carved pioneer Waystone Cairns mark the old trails across the continent. Attune three shrines!',
+        noLore: 'Gamle uthugde veistein-varder viser vei gjennom villmarken. Aktiver tre veisteiner!',
+        enTask: 'Attune 3 Waystone Cairns anywhere',
+        noTask: 'Aktiver 3 veistein-varder på kontinentet'
+      },
+      {
+        id: 'hk_6', targetType: 'thornback', goal: 1, xp: 380, gold: 280, lootId: 'redwood_totem_pelt',
+        enTitle: 'RAID: Thornback, Monarch of the Redwoods',
+        noTitle: 'RAID-BOSS: Thornback, Kjempeskogens Kongebjørn',
+        enLore: 'Deep in Twin-Falls Gorge (-1620, -360) rules THORNBACK, a colossal Kodiak older than the sequoias! Claim his crown!',
+        noLore: 'Dypt i Twin-Falls-juvet (-1620, -360) hersker THORNBACK — en kolossal kongebjørn! Beseir ham!',
+        enTask: 'Defeat World Boss THORNBACK west of Redwood Hollow ⇐',
+        noTask: 'Beseir verdensbossen THORNBACK vest for Redwood Hollow ⇐'
+      },
+      {
+        id: 'hk_7', targetType: 'any_boss', goal: 3, xp: 420, gold: 310, lootId: 'eternal_frontier_crown',
+        enTitle: 'Legend of the Western Timberlands',
+        noTitle: 'Kjempeskogens Udødelige Vokter',
+        enLore: 'Vanquish any three World Bosses across the 4km continent to earn the Sovereign Badge!',
+        noLore: 'Beseir tre valgfrie verdensbosser på 4 km-kontinentet for å vinne Grenselandets Herskerstjerne!',
+        enTask: 'Defeat any 3 World Bosses',
+        noTask: 'Beseir 3 valgfrie verdensbosser'
+      }
+    ]
+  },
+  {
+    id: 'npc_cole',
+    x: 1476.0,
+    z: -244.0,
+    yaw: -0.25,
+    hatColor: 0x3b2b20,
+    coatColor: 0x6b4c35,
+    style: 'gunsmith',
+    enName: 'Trackmaster Cole',
+    noName: 'Baneformann Cole',
+    enZone: 'Saltflat Station (Far East)',
+    noZone: 'Saltflat Stasjon (Saltsletten)',
+    quests: [
+      {
+        id: 'co_1', targetType: 'rattlesnake', goal: 4, xp: 185, gold: 115, pelts: 3,
+        enTitle: 'Vipers on the Alkali Flats',
+        noTitle: 'Klapperslanger på Saltsletten',
+        enLore: 'Watch your boots! Diamondback Rattlesnakes coil across the blinding white salt pan east of town. Clear four vipers!',
+        noLore: 'Pass støvlene! Store klapperslanger ligger sammenrullet utover den hvite saltsletten. Fell fire klapperslanger!',
+        enTask: 'Hunt 4 Diamondback Rattlesnakes ⇒',
+        noTask: 'Jakt 4 klapperslanger på saltsletten ⇒'
+      },
+      {
+        id: 'co_2', targetType: 'coyote', goal: 4, xp: 195, gold: 120, pelts: 3,
+        enTitle: 'Scavengers of the Salt Pan',
+        noTitle: 'Prærieulver ved Telegraflinjen',
+        enLore: 'Cunning Desert Coyotes chew through our leather saddlebags at dusk. Hunt four coyotes along the alkali rim!',
+        noLore: 'Ville prærieulver river opp forsyningssekkene ved stasjonen. Jakt fire prærieulver langs saltkanten!',
+        enTask: 'Hunt 4 Desert Coyotes ⇒',
+        noTask: 'Jakt 4 prærieulver ⇒'
+      },
+      {
+        id: 'co_3', targetType: 'highwayman', goal: 5, xp: 235, gold: 150, dynamite: 3,
+        enTitle: 'Outlaws of the Eastern Telegraph',
+        noTitle: 'Landeveisrøverne i Øst',
+        enLore: 'Colonel Vargas\'s Saltflat Highwaymen ambush every stagecoach heading east! Gun down five highwaymen!',
+        noLore: 'Oberst Vargas sine landeveisrøvere overfaller hver eneste diligense østover! Bekjemp fem landeveisrøvere!',
+        enTask: 'Defeat 5 Saltflat Highwaymen ⇒',
+        noTask: 'Bekjemp 5 landeveisrøvere ved Saltflat ⇒'
+      },
+      {
+        id: 'co_4', targetType: 'scorpion', goal: 4, xp: 245, gold: 155,
+        enTitle: 'Chitin Terrors of the Badlands',
+        noTitle: 'Pansrede Skorpioner i Ødemarken',
+        enLore: 'Giant Desert Scorpions emerge from the cracked salt fissures. Crush four scorpions!',
+        noLore: 'Kjempeskorpioner kryper opp fra saltsprøkkene i øst. Bekjemp fire skorpioner!',
+        enTask: 'Slay 4 Giant Desert Scorpions ⇒',
+        noTask: 'Bekjemp 4 kjempeskorpioner ⇒'
+      },
+      {
+        id: 'co_5', targetType: 'horseshoe', goal: 2, xp: 255, gold: 165, lootId: 'saltflat_chronometer',
+        enTitle: 'Lost Gold of the Express Riders',
+        noTitle: 'Pony-ekspressens Gullsko',
+        enLore: 'Pony Express riders lost solid Golden Horseshoes across the outer towns. Recover two horseshoes!',
+        noLore: 'Pony-ekspressens ryttere mistet hestesko i rent gull langs ytterbyene. Finn to gull-hestesko!',
+        enTask: 'Find 2 Golden Horseshoes anywhere',
+        noTask: 'Finn 2 gylne hestesko hvor som helst'
+      },
+      {
+        id: 'co_6', targetType: 'vargas', goal: 1, xp: 390, gold: 290, lootId: 'saltflat_chronometer',
+        enTitle: 'RAID: Colonel Vargas, the Ironclad Baron',
+        noTitle: 'RAID-BOSS: Oberst Vargas på Saltsletten',
+        enLore: 'Out on the blinding salt pan (1640, -310) stands COLONEL VARGAS, tyrant of the eastern rail! End his blockade!',
+        noLore: 'Ute på saltsletten (1640, -310) venter OBERST VARGAS — jernbaronen i øst! Knus blokaden hans!',
+        enTask: 'Defeat World Boss COLONEL VARGAS ⇒',
+        noTask: 'Beseir verdensbossen OBERST VARGAS ⇒'
+      },
+      {
+        id: 'co_7', targetType: 'elite_foe', goal: 10, xp: 410, gold: 300, lootId: 'eternal_frontier_crown',
+        enTitle: 'High Marshal of the Salt Wastes',
+        noTitle: 'Saltslettens Øverste Lovmann',
+        enLore: 'Clear ten elite outlaws or bosses across the frontier to secure the transcontinental line forever!',
+        noLore: 'Bekjemp ti elitefiender eller bosser for å sikre østlinjen for alltid!',
+        enTask: 'Defeat 10 Elite Foes or Bosses',
+        noTask: 'Bekjemp 10 elitefiender eller bosser'
+      }
+    ]
+  },
+  {
+    id: 'npc_elena',
+    x: -306.0,
+    z: 1474.0,
+    yaw: 2.9,
+    hatColor: 0xd4a86a,
+    coatColor: 0x7a4424,
+    style: 'sheriff',
+    enName: 'Ranch-Marshal Elena',
+    noName: 'Præriemarsjall Elena',
+    enZone: 'Goldenreach Town (South Savanna)',
+    noZone: 'Goldenreach By (Sørprærien)',
+    quests: [
+      {
+        id: 'el_1', targetType: 'pronghorn', goal: 4, xp: 190, gold: 120, food: 3,
+        enTitle: 'Swiftest Hooves on the Savanna',
+        noTitle: 'Præriens Raskeste Gaffelbukker',
+        enLore: 'South of the Prairie River stretches Goldenreach Savanna! Test your rifle lead against four lightning-fast Pronghorn Antelope.',
+        noLore: 'Sør for Prærieelven brer Goldenreach-savannen seg ut! Test sikteferdighetene mot fire lynraske gaffelbukker.',
+        enTask: 'Hunt 4 Pronghorn Antelope ⇓',
+        noTask: 'Jakt 4 gaffelbukker på sørprærien ⇓'
+      },
+      {
+        id: 'el_2', targetType: 'mustang', goal: 3, xp: 205, gold: 130, pelts: 3,
+        enTitle: 'Thunder of the Wild Mustangs',
+        noTitle: ' Torden fra Villmustangene',
+        enLore: 'Herds of untamed Prairie Mustangs gallop across the tall golden grass. Track three wild stallions!',
+        noLore: 'Flokker med utemmede villmustanger galopperer over det gylne præriegresset. Spor opp tre villmustanger!',
+        enTask: 'Track & hunt 3 Wild Mustangs ⇓',
+        noTask: 'Jakt 3 villmustanger på savannen ⇓'
+      },
+      {
+        id: 'el_3', targetType: 'blood_hound', goal: 5, xp: 235, gold: 150, pelts: 3,
+        enTitle: 'Feral Hounds of Skar\'s Warband',
+        noTitle: 'Blodhundene på Sørprærien',
+        enLore: 'Warchief Skar unleashes ferocious Savanna Pack Hounds on our cattle ranches! Put down five hounds!',
+        noLore: 'Krigsherre Skar slipper løs ville blodhunder mot kvegfarmene våre! Bekjemp fem savanne-blodhunder!',
+        enTask: 'Slay 5 Savanna Pack Hounds ⇓',
+        noTask: 'Bekjemp 5 savanne-blodhunder ⇓'
+      },
+      {
+        id: 'el_4', targetType: 'bison', goal: 5, xp: 240, gold: 155, food: 5,
+        enTitle: 'Southern Cattle & Bison Drive',
+        noTitle: 'Storjakt langs Prærieelven',
+        enLore: 'Supply our ranch hands with hearty rations by hunting five Plains Bison across the southern grasslands.',
+        noLore: 'Skaff solid proviant til kvegdriverne våre ved å felle fem præriebison i sør.',
+        enTask: 'Hunt 5 Plains Bison ↙/⇓',
+        noTask: 'Jakt 5 præriebison i sør ↙/⇓'
+      },
+      {
+        id: 'el_5', targetType: 'waystone', goal: 3, xp: 250, gold: 165,
+        enTitle: 'Waystones of the Southern River',
+        noTitle: 'Veisteinene langs Sørelven',
+        enLore: 'Follow the Southern Prairie River and attune three pioneer Waystone Cairns!',
+        noLore: 'Følg den nye Søndre Prærieelven og aktiver tre veistein-varder!',
+        enTask: 'Attune 3 Waystone Cairns',
+        noTask: 'Aktiver 3 veistein-varder'
+      },
+      {
+        id: 'el_6', targetType: 'skar', goal: 1, xp: 395, gold: 295, lootId: 'high_marshal_star',
+        enTitle: 'RAID: Warchief Skar, Savanna Overlord',
+        noTitle: 'RAID-BOSS: Krigsherre Skar på Savannen',
+        enLore: 'Ride south of Goldenreach (-350, 1650) and challenge WARCHIEF SKAR on Stampede Mesa!',
+        noLore: 'Ri sør for Goldenreach (-350, 1650) og utfordre selveste KRIGSHERRE SKAR på savanneplatået!',
+        enTask: 'Defeat World Boss WARCHIEF SKAR ⇓',
+        noTask: 'Beseir verdensbossen KRIGSHERRE SKAR ⇓'
+      },
+      {
+        id: 'el_7', targetType: 'wild_beast', goal: 14, xp: 415, gold: 305, lootId: 'eternal_frontier_crown',
+        enTitle: 'Grand Hunter of the Southern Continent',
+        noTitle: 'Sørkontinentets Mesterjeger',
+        enLore: 'Harvest fourteen wild beasts across savanna, woods, and mountains to claim legendary renown!',
+        noLore: 'Fell fjorten ville dyr på tvers av savanne, skog og fjell for evig heder!',
+        enTask: 'Hunt 14 Wild Beasts anywhere',
+        noTask: 'Jakt 14 ville dyr hvor som helst'
+      }
+    ]
+  },
+  {
+    id: 'npc_astrid',
+    x: 326.0,
+    z: -1494.0,
+    yaw: 0.15,
+    hatColor: 0x2c3b4d,
+    coatColor: 0x38526e,
+    style: 'sheriff',
+    enName: 'Warden Astrid',
+    noName: 'Vaktmester Astrid',
+    enZone: 'Glacier Watch (Boreal Fjord)',
+    noZone: 'Glacier Watch (Isfjorden)',
+    quests: [
+      {
+        id: 'as_1', targetType: 'arctic_fox', goal: 4, xp: 195, gold: 125, pelts: 4,
+        enTitle: 'White Coats of Glacierfjord',
+        noTitle: 'Hvite Vinterpels i Isfjorden',
+        enLore: 'Up here at 1.5 kilometers north, icy winds howl off the fjord! Track four elusive Arctic Snow Foxes across the snowpack.',
+        noLore: 'Her 1,5 kilometer mot nord uler isvinden fra fjorden! Spor opp fire hvite fjellrever over snøskavlene.',
+        enTask: 'Hunt 4 Arctic Snow Foxes ⇑',
+        noTask: 'Jakt 4 fjellrever ved Glacier Watch ⇑'
+      },
+      {
+        id: 'as_2', targetType: 'moose', goal: 3, xp: 210, gold: 135, food: 4,
+        enTitle: 'Stags & Moose of the Boreal Pine',
+        noTitle: 'Kronelg i Nordfjord-skogen',
+        enLore: 'Our watchtower garrison needs winter provisions. Hunt three Bull Moose along the frozen pine ridges.',
+        noLore: 'Vakttårnet trenger vinterproviant. Fell tre kronelger langs de snødekte fururyggene.',
+        enTask: 'Hunt 3 Bull Moose in the North ⇑',
+        noTask: 'Jakt 3 kronelg i nord ⇑'
+      },
+      {
+        id: 'as_3', targetType: 'tundra_raider', goal: 5, xp: 245, gold: 160, dynamite: 3,
+        enTitle: 'Smugglers of the Frozen Fjord',
+        noTitle: 'Isfjord-røvernes Beleiring',
+        enLore: 'Ruthless Fjord Tundra Raiders camp in the glacier passes! Drive back five raiders with lead and fire!',
+        noLore: ' nådeløse isfjord-røvere har slått leir i brepasset! Bekjemp fem isfjord-røvere!',
+        enTask: 'Defeat 5 Fjord Tundra Raiders ⇑',
+        noTask: 'Bekjemp 5 isfjord-røvere ⇑'
+      },
+      {
+        id: 'as_4', targetType: 'alpha_wolf', goal: 5, xp: 255, gold: 165, pelts: 4,
+        enTitle: 'Howls Beneath the Northern Lights',
+        noTitle: 'Ulvehyl under Nordlyset',
+        enLore: 'Direwolf packs prowl beneath the aurora. Thin out five wolves or alpha predators!',
+        noLore: 'Store ulveflokker jakter under nordlyset. Bekjemp fem alfa-ulver eller rovdyr!',
+        enTask: 'Slay 5 Alpha Wolves / Pack Hounds',
+        noTask: 'Bekjemp 5 alfa-ulver'
+      },
+      {
+        id: 'as_5', targetType: 'horseshoe', goal: 2, xp: 265, gold: 175, lootId: 'glacier_fang_medallion',
+        enTitle: 'Frozen Relics of the North Star',
+        noTitle: 'Nordstjernens Frosne Gullsko',
+        enLore: 'Recover two Golden Horseshoes hidden in the far reaches of the continent!',
+        noLore: 'Finn to gylne hestesko skjult i ytterkantene av kontinentet!',
+        enTask: 'Find 2 Golden Horseshoes',
+        noTask: 'Finn 2 gylne hestesko'
+      },
+      {
+        id: 'as_6', targetType: 'valkyr', goal: 1, xp: 420, gold: 320, lootId: 'glacier_fang_medallion',
+        enTitle: 'RAID: Fenrir Matriarch of Glacierfjord',
+        noTitle: 'RAID-BOSS: Fenrir-Matriarken i Isfjorden',
+        enLore: 'Beyond the northern ice lake (370, -1660) prowls the FENRIR MATRIARCH—an ancient frost-wolf titan! Slay her!',
+        noLore: 'Bak den frosne bresjøen (370, -1660) vokter FENRIR-MATRIARKEN — en enorm isulv-titan! Beseir henne!',
+        enTask: 'Defeat World Boss FENRIR MATRIARCH ⇑',
+        noTask: 'Beseir verdensbossen FENRIR-MATRIARKEN ⇑'
+      },
+      {
+        id: 'as_7', targetType: 'any_boss', goal: 4, xp: 460, gold: 350, lootId: 'eternal_frontier_crown',
+        enTitle: 'Supreme Guardian of the 4km Realm',
+        noTitle: 'Vokteren av Hele Grenselandet',
+        enLore: 'Defeat any four World Overlords across ice, redwood, savanna, and volcano to complete the Northern Saga!',
+        noLore: 'Beseir fire valgfrie verdensbosser på tvers av isbre, kjempeskog, savanne og vulkan!',
+        enTask: 'Defeat any 4 World Bosses',
+        noTask: 'Beseir 4 valgfrie verdensbosser'
       }
     ]
   }
