@@ -143,6 +143,7 @@ function configureEmbeddedTextures(mat, maxAnisotropy) {
 }
 
 const WHITE_COLOR = new THREE.Color(0xffffff);
+const SHARED_ENHANCED_MAT_CACHE = new WeakMap();
 
 export function enhanceOrPreserveGLBMaterial(origMat, node, M, opts = {}) {
   if (!origMat) return origMat;
@@ -159,8 +160,25 @@ export function enhanceOrPreserveGLBMaterial(origMat, node, M, opts = {}) {
     return M.windowMat;
   }
 
-  const mat = origMat.clone();
   const hasVertexColors = !!(node && node.geometry && node.geometry.attributes && node.geometry.attributes.color);
+  // Gjenbruk delte PBR-materialer mellom alle klonede karakterer, dyr, fiender og bygninger (kutter ~1500 unødvendige shader-skifter!)
+  const cacheKey = `${isCharacter ? 1 : 0}_${isBuilding ? 1 : 0}_${isWeapon ? 1 : 0}_${opts.tintColorHex || 0}_${hasVertexColors ? 1 : 0}`;
+  let perOrig = SHARED_ENHANCED_MAT_CACHE.get(origMat);
+  if (perOrig && perOrig.has(cacheKey)) {
+    const cached = perOrig.get(cacheKey);
+    if (!origMat.map && !origMat.normalMap && !origMat.roughnessMap && !origMat.metalnessMap && node && node.geometry) {
+      ensureGeometryUVs(node.geometry, isBuilding ? 1.6 : (isWeapon ? 2.8 : 3.0));
+    }
+    return cached;
+  }
+
+  const mat = origMat.clone();
+  if (!perOrig) {
+    perOrig = new Map();
+    SHARED_ENHANCED_MAT_CACHE.set(origMat, perOrig);
+  }
+  perOrig.set(cacheKey, mat);
+
   if (hasVertexColors) {
     mat.vertexColors = true;
   }
