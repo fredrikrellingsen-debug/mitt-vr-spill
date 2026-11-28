@@ -5,7 +5,7 @@ const {
   applySkyShaderParams, getTerrainHeight, buildEnvironmentAndScenery,
   buildTownBuildings, initWesternAudio, initRevolverAndAtmosphereFX,
   initWorldEntities, initMMOAndCoopSystem, initShopAndCameraSystem, getArmorDefByTier, initFrontierExpansion, initMagicalGraphicsAndContinent,
-  createPerformanceOptimizer
+  createPerformanceOptimizer, normalizePBRMaterials, auditGrounding
 } = window.__WVR_DEPS;
 
     // =========================================================================
