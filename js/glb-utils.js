@@ -746,7 +746,7 @@ function flipNonIndexedTriangleWinding(geo) {
  */
 export function batchStaticMeshesInGroup(rootGroup, options = {}) {
   if (!rootGroup) return 0;
-  const { protectedObjects = null, sectorSize = 0 } = options;
+  const { protectedObjects = null, sectorSize = 0, allowTransparent = false, filter = null } = options;
 
   rootGroup.updateMatrixWorld(true);
   const invRootMat = new THREE.Matrix4().copy(rootGroup.matrixWorld).invert();
@@ -779,7 +779,8 @@ export function batchStaticMeshesInGroup(rootGroup, options = {}) {
       obj.geometry.attributes.position &&
       obj.material &&
       !Array.isArray(obj.material) &&
-      !obj.material.transparent
+      (allowTransparent || !obj.material.transparent) &&
+      (!filter || filter(obj))
     ) {
       const mat = obj.material;
       const cast = !!obj.castShadow;
@@ -915,6 +916,8 @@ export function batchStaticMeshesInGroup(rootGroup, options = {}) {
     const mergedMesh = new THREE.Mesh(mergedGeo, bucket.mat);
     mergedMesh.castShadow = bucket.cast;
     mergedMesh.receiveShadow = bucket.recv;
+    // Merkes slik at avstands-cullingen i perf-optimizer kan skjule/slå på hele sektorklyngen.
+    mergedMesh.userData.mergedChunk = true;
     rootGroup.add(mergedMesh);
 
     for (let i = 0; i < validMeshes.length; i++) {
