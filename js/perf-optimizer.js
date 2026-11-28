@@ -19,12 +19,15 @@ import { batchStaticMeshesInGroup } from './glb-utils.js';
  * butikknapper, dører, kolliderte meshes, raycast-mål) beskyttes eksplisitt.
  */
 
-const CONTACT_SECTOR = 120;
-const CREATURE_CULL_VR = 95;
-const CREATURE_CULL_PC = 130;
-const CHUNK_CULL_VR = 700;
+const CONTACT_SECTOR = 60;
+const CREATURE_CULL_VR = 60;
+const CREATURE_CULL_PC = 110;
+const CHUNK_CULL_VR = 405;   // like innenfor VR-kameraets far (420 m) og tåkens 390 m
 const CHUNK_CULL_PC = 1250;
 const SHADOW_CASTER_DIST = 26;
+const SHADOW_BUDGET_VR = 48; // hardt tak på aktive skyggekastere i VR
+const SHADOW_BUDGET_PC = 140;
+const SHADOW_RADIUS_VR = 24; // strammere enn ±28: skarpere texels og færre kastere
 
 function isObjectWithHook(ud) {
   if (!ud) return false;
@@ -179,6 +182,66 @@ function instanceDynamicContactShadows(scene, contactShadowMat, stats) {
   return entries.length;
 }
 
+const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'lightMap'];
+
+/**
+ * GLB-innlasting og cloneSingleRepeat() gir hvert materiale sin egen Texture-instans
+ * selv når bildet er identisk. Da matcher aldri materialSignature(), og ingen
+ * geometri kan slås sammen. Her gjenbrukes første instans av samme bilde + UV-oppsett.
+ */
+function dedupeTextures(scene, protectedTextures, stats) {
+  const canon = new Map();
+  const seen = new Set();
+  scene.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null;
+    if (!mats) return;
+    for (let mi = 0; mi < mats.length; mi++) {
+      const m = mats[mi];
+      if (!m || !m.isMaterial) continue;
+      if (seen.has(m.uuid)) continue;
+      seen.add(m.uuid);
+      let dirty = false;
+      for (let si = 0; si < TEXTURE_SLOTS.length; si++) {
+        const slot = TEXTURE_SLOTS[si];
+        const t = m[slot];
+        if (!t || !t.isTexture) continue;
+        if (protectedTextures && protectedTextures.has(t)) continue;
+        const src = (t.source && t.source.uuid) || (t.image && (t.image.src || t.image.uuid)) || t.uuid;
+        const key = [
+          src, t.repeat.x, t.repeat.y, t.offset.x, t.offset.y,
+          t.wrapS, t.wrapT, t.colorSpace, t.flipY, t.rotation,
+          t.center.x, t.center.y, t.magFilter, t.minFilter,
+          t.generateMipmaps ? 1 : 0, t.flipY ? 1 : 0,
+        ].join('|');
+        const existing = canon.get(key);
+        if (!existing) { canon.set(key, t); continue; }
+        if (existing === t) continue;
+        m[slot] = existing;
+        dirty = true;
+        stats.texturesDeduped++;
+      }
+      if (dirty) m.needsUpdate = true;
+    }
+  });
+}
+
+function userDataKey(m) {
+  const ud = m.userData;
+  if (!ud) return '';
+  let out = '';
+  const keys = Object.keys(ud).sort();
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const v = ud[k];
+    if (v === null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') {
+      out += k + '=' + v + ';';
+    } else {
+      return null; // objekter/funksjoner: ikke sammenlignbart, la materialet være
+    }
+  }
+  return out;
+}
+
 function materialSignature(m) {
   const tex = (t) => (t ? t.uuid : '-');
   return [
@@ -193,6 +256,10 @@ function materialSignature(m) {
     m.emissiveIntensity, m.toneMapped ? 1 : 0, m.wireframe ? 1 : 0,
     m.polygonOffset ? m.polygonOffsetFactor + '|' + m.polygonOffsetUnits : '-',
     m.transparent ? 1 : 0, m.depthTest ? 1 : 0, m.blending,
+    // Materialer med egne shader-hooks (anti-flis) kan slås sammen når de
+    // kompilerer til nøyaktig samme program – tag'en bærer parameterne.
+    m.customProgramCacheKey ? String(m.customProgramCacheKey()) : '-',
+    userDataKey(m),
   ].join('_');
 }
 
@@ -213,8 +280,7 @@ function dedupeMaterials(groups, protectedMaterials, stats) {
       const m = o.material;
       if (!m || !m.isMaterial) return;
       if (protectedMaterials && protectedMaterials.has(m)) return;
-      if (m.onBeforeCompile && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return;
-      if (m.userData && Object.keys(m.userData).length > 0) return;
+      if (userDataKey(m) === null) return;
       const key = materialSignature(m);
       const existing = canon.get(key);
       if (!existing) { canon.set(key, m); return; }
@@ -286,6 +352,54 @@ function mergeSceneStatic(scene, roots, protectedObjects, sectorSize, stats, dyn
   for (let i = 0; i < movable.length; i++) {
     holder.attach(movable[i]);
   }
+  // Farge-baking: mange rekvisitter deler tekstur/ruhet og skiller seg BARE i
+  // fargen. Da er de identiske sett fra shaderen (diffuse * vColor), men de fikk
+  // hvert sitt Material og dermed hver sin draw call. Her bakes fargen inn i
+  // geometrien og familien deler én hvit materiale – pikselidentisk resultat.
+  const families = new Map();
+  for (let i = 0; i < movable.length; i++) {
+    const o = movable[i];
+    const m = o.material;
+    if (!m || !m.isMeshStandardMaterial || m.vertexColors) continue;
+    if (m.customProgramCacheKey && String(m.customProgramCacheKey()).indexOf('western_antitile') === 0) continue;
+    const key = [
+      m.type, m.map ? m.map.uuid : '-', m.normalMap ? m.normalMap.uuid : '-',
+      m.roughnessMap ? m.roughnessMap.uuid : '-', m.metalnessMap ? m.metalnessMap.uuid : '-',
+      m.aoMap ? m.aoMap.uuid : '-', m.roughness, m.metalness, m.side, m.alphaTest,
+      m.envMapIntensity, m.flatShading ? 1 : 0, m.emissive.getHexString(),
+    ].join('|');
+    let e = families.get(key);
+    if (!e) { e = { list: [], mat: m, colors: new Set() }; families.set(key, e); }
+    e.list.push(o);
+    e.colors.add(m.color.getHexString());
+  }
+  let baked = 0;
+  for (const e of families.values()) {
+    if (e.list.length < 3 || e.colors.size < 2) continue;
+    const famMat = e.mat.clone();
+    famMat.vertexColors = true;
+    famMat.color.setRGB(1, 1, 1);
+    famMat.needsUpdate = true;
+    for (let i = 0; i < e.list.length; i++) {
+      const o = e.list[i];
+      const src = o.geometry;
+      const g = src.clone();
+      const pos = g.attributes.position;
+      const col = new Float32Array(pos.count * 3);
+      const c = o.material.color;
+      for (let v = 0; v < pos.count; v++) {
+        col[v * 3] = c.r;
+        col[v * 3 + 1] = c.g;
+        col[v * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      o.geometry = g;
+      o.material = famMat;
+      baked++;
+    }
+  }
+  stats.colorsBaked = baked;
+
   const saved = batchStaticMeshesInGroup(holder, { sectorSize, protectedObjects });
   if (saved > 0) {
     stats.sceneStaticMerged = movable.length;
@@ -375,7 +489,9 @@ export function createPerformanceOptimizer(opts) {
   } = opts;
 
   const stats = {
+    texturesDeduped: 0,
     materialsDeduped: 0,
+    colorsBaked: 0,
     contactShadowsInstanced: 0,
     contactShadowsDynamic: 0,
     contactShadowDynamicSaved: 0,
@@ -385,6 +501,7 @@ export function createPerformanceOptimizer(opts) {
     sceneStaticMerged: 0,
     sceneStaticDrawsSaved: 0,
     shadowCastersDisabled: 0,
+    activeShadowCasters: 0,
     cullTargets: 0,
     groupStats: [],
   };
@@ -404,6 +521,7 @@ export function createPerformanceOptimizer(opts) {
       else protectedMaterials.add(o.material);
     });
   }
+  dedupeTextures(scene, null, stats);
   dedupeMaterials(mergeTargets.map((t) => t.group), protectedMaterials, stats);
   // Én global chunking på tvers av alle statiske grupper gir vesentlig færre
   // draw calls enn per-gruppe-merge, fordi materialer gjenbrukes på tvers.
@@ -436,13 +554,62 @@ export function createPerformanceOptimizer(opts) {
     o.userData.cullR = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5;
   }
 
-  const creatureShadowState = new Map();
+  // --- Skygge-budsjett -----------------------------------------------------
+  // Shadow-kameraet er ±24 m. Alt utenfor boksen tegnes ikke i skyggepasset
+  // uansett, så vi slår castShadow av der og beholder bare de N viktigste
+  // kasterne rundt spilleren. Det gir et hardt, forutsigbart tak per frame.
+  const shadowCandidates = [];
+  scene.traverse((o) => {
+    if (!o.isMesh && !o.isSkinnedMesh) return;
+    if (!o.castShadow) return;
+    o.userData._shadowEligible = true;
+    shadowCandidates.push(o);
+  });
+  const nearObjs = new Array(shadowCandidates.length);
+  const nearD2 = new Float32Array(shadowCandidates.length);
   let frame = 0;
 
-  function setCreatureVisible(g, visible) {
-    if (!g) return;
-    if (g.visible === visible) return;
-    g.visible = visible;
+  function updateShadowBudget(px, pz, isXR) {
+    const radius = isXR ? SHADOW_RADIUS_VR : 28;
+    const radiusSq = radius * radius;
+    const budget = isXR ? SHADOW_BUDGET_VR : SHADOW_BUDGET_PC;
+    let n = 0;
+
+    for (let i = 0; i < shadowCandidates.length; i++) {
+      const o = shadowCandidates[i];
+      if (!o.visible) continue;
+      const e = o.matrixWorld.elements;
+      const dx = e[12] - px;
+      const dz = e[14] - pz;
+      const dSq = dx * dx + dz * dz;
+      if (dSq >= radiusSq) continue;
+      // Sortert innsetting på avstand (n er typisk < 100, ingen allokering)
+      let j = n;
+      while (j > 0 && nearD2[j - 1] > dSq) {
+        nearD2[j] = nearD2[j - 1];
+        nearObjs[j] = nearObjs[j - 1];
+        j--;
+      }
+      nearD2[j] = dSq;
+      nearObjs[j] = o;
+      n++;
+    }
+
+    const keep = n < budget ? n : budget;
+    // Slå av alt som var på, og skru på de N nærmeste igjen. To lineære pass,
+    // ingen allokering, og alltid samme tilstand inn i render.
+    for (let i = 0; i < shadowCandidates.length; i++) {
+      const o = shadowCandidates[i];
+      if (o.userData._cs === 1) { o.castShadow = false; o.userData._cs = 0; }
+    }
+    for (let i = 0; i < keep; i++) {
+      const o = nearObjs[i];
+      o.castShadow = true;
+      o.userData._cs = 1;
+    }
+    stats.activeShadowCasters = keep;
+    stats.shadowCandidates = shadowCandidates.length;
+    stats.shadowWithinRadius = n;
   }
 
   function update(playerPos, isXR) {
@@ -470,7 +637,6 @@ export function createPerformanceOptimizer(opts) {
 
     const creatureLimit = isXR ? CREATURE_CULL_VR : CREATURE_CULL_PC;
     const creatureLimitSq = creatureLimit * creatureLimit;
-    const shadowSq = SHADOW_CASTER_DIST * SHADOW_CASTER_DIST;
     const groups = creatureGroups();
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i];
@@ -489,17 +655,9 @@ export function createPerformanceOptimizer(opts) {
         g.group.userData._distCulled = false;
         g.group.visible = g.group.userData._visibleBeforeCull !== false;
       }
-      if (g.group.visible === false) continue;
-      // Skyggelegging bare der den er synlig (≤26 m): sparer skygge-draws per frame.
-      const wantShadow = dSq < shadowSq;
-      const prev = creatureShadowState.get(g.group);
-      if (prev === undefined || prev !== wantShadow) {
-        creatureShadowState.set(g.group, wantShadow);
-        g.group.traverse((o) => {
-          if (o.isMesh || o.isSkinnedMesh) o.castShadow = wantShadow && !o.userData.noCastShadow;
-        });
-      }
     }
+
+    updateShadowBudget(px, pz, isXR);
   }
 
   return { stats, update, chunkCount: chunkList.length };
