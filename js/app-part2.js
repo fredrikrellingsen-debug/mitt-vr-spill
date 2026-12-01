@@ -911,6 +911,16 @@
       if (tailorMainSignMesh) tailorMainSignMesh.userData.updateSign(dict.signTailorTitle, dict.signTailorSub);
       if (gunsmithMainSignMesh) gunsmithMainSignMesh.userData.updateSign(dict.signGunsmithTitle, dict.signGunsmithSub);
       if (homesteadMainSignMesh) homesteadMainSignMesh.userData.updateSign(dict.signHomesteadTitle, dict.signHomesteadSub);
+      if (typeof worldWeaponPickups !== 'undefined' && Array.isArray(worldWeaponPickups)) {
+        const refreshed = new Set();
+        for (let i = 0; i < worldWeaponPickups.length; i++) {
+          const sp = worldWeaponPickups[i] && worldWeaponPickups[i].labelSprite;
+          if (sp && !refreshed.has(sp) && sp.userData && sp.userData.refreshLang) {
+            refreshed.add(sp);
+            sp.userData.refreshLang();
+          }
+        }
+      }
       if (safeHouseMainSignMesh) safeHouseMainSignMesh.userData.updateSign(dict.signSafeHouseTitle, dict.signSafeHouseSub);
       if (safeHouseStreetSignMesh) {
         safeHouseStreetSignMesh.userData.updateSign(dict.signSafeHouseTitle, dict.signSafeHouseSub);
@@ -1000,6 +1010,7 @@
     const pcWeapons = Object.create(null);
     WEAPON_ORDER.forEach((wId) => {
       const wModel = createWeaponModel(wId);
+      wModel.userData.neverBatch = true;
       const tf = PC_WEAPON_TRANSFORMS[wId];
       wModel.scale.setScalar(tf.scale);
       wModel.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
@@ -1010,6 +1021,268 @@
     });
     if (hasGoldenRevolver) {
       upgradeRevolverToGold();
+    }
+
+    // --- 7a-2. Interaktive Våpenstativer & Brukbare Verdensvåpen (Grip / Trigger / Klikk / E / F) ---
+    const worldWeaponRacksGroup = new THREE.Group();
+    worldWeaponRacksGroup.name = 'WorldWeaponRacks';
+    worldWeaponRacksGroup.userData.neverBatch = true;
+    scene.add(worldWeaponRacksGroup);
+
+    const worldWeaponPickups = [];
+    const worldWeaponHitMeshes = [];
+    const worldWeaponTmpPos = new THREE.Vector3();
+
+    function createRackSignSprite(enTop, noTop, enSub, noSub) {
+      const cv = document.createElement('canvas');
+      cv.width = 384;
+      cv.height = 96;
+      const cx = cv.getContext('2d');
+      const tx = new THREE.CanvasTexture(cv);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: tx,
+          transparent: true,
+          depthWrite: false,
+          fog: false,
+          toneMapped: false
+        })
+      );
+      sp.scale.set(1.25, 0.31, 1);
+      const draw = () => {
+        const isNo = currentLang === 'no';
+        cx.clearRect(0, 0, 384, 96);
+        drawRoundedRect(cx, 6, 8, 372, 80, 16);
+        cx.fillStyle = 'rgba(30, 18, 9, 0.90)';
+        cx.fill();
+        cx.lineWidth = 4;
+        cx.strokeStyle = '#ffd26a';
+        cx.stroke();
+        cx.textAlign = 'center';
+        cx.textBaseline = 'middle';
+        cx.font = 'bold 22px Georgia, serif';
+        cx.fillStyle = '#ffe99c';
+        cx.fillText(isNo ? noTop : enTop, 192, 34);
+        cx.font = 'bold 17px sans-serif';
+        cx.fillStyle = '#c8f5be';
+        cx.fillText(isNo ? noSub : enSub, 192, 64);
+        tx.needsUpdate = true;
+      };
+      draw();
+      sp.userData.refreshLang = draw;
+      return sp;
+    }
+
+    function buildInteractiveWeaponRack(wx, wy, wz, rotY, weaponDefs, titleEn = '🔫 WEAPON RACK', titleNo = '🔫 VÅPENSTATIV') {
+      const rack = new THREE.Group();
+      rack.userData.neverBatch = true;
+      rack.position.set(wx, wy, wz);
+      rack.rotation.y = rotY;
+
+      const rackWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.86, metalness: 0.02 });
+      const rackIronMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.42, metalness: 0.82 });
+      const spanW = Math.max(1.15, weaponDefs.length * 0.46 + 0.28);
+
+      const basePlank = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.08, 0.48), rackWoodMat);
+      basePlank.position.set(0, 0.04, 0);
+      rack.add(basePlank);
+
+      [-spanW * 0.44, spanW * 0.44].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.18, 0.09), rackWoodMat);
+        post.position.set(px, 0.62, -0.14);
+        rack.add(post);
+      });
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.07, 0.10), rackIronMat);
+      topBar.position.set(0, 0.94, -0.10);
+      rack.add(topBar);
+
+      const lowBar = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.06, 0.14), rackWoodMat);
+      lowBar.position.set(0, 0.28, 0.06);
+      rack.add(lowBar);
+
+      const labelSprite = createRackSignSprite(
+        titleEn,
+        titleNo,
+        'VR: Grip/Trigger • PC: [E]/Click • Touch: USE',
+        'VR: Grip/Trigger • PC: [E]/Klikk • Touch: BRUK'
+      );
+      labelSprite.position.set(0, 1.52, 0);
+      rack.add(labelSprite);
+
+      weaponDefs.forEach((wId, idx) => {
+        const slotX = weaponDefs.length === 1 ? 0 : (-((weaponDefs.length - 1) * 0.44) * 0.5 + idx * 0.44);
+        const holder = new THREE.Group();
+        holder.userData.neverBatch = true;
+        holder.userData.worldWeaponPickup = true;
+        holder.position.set(slotX, 0.58, 0.04);
+
+        const visual = createWeaponModel(wId);
+        visual.userData.neverBatch = true;
+        // Fjern munningslys på utstilte stativ-våpen
+        visual.traverse((n) => {
+          if (n.isLight) n.visible = false;
+          n.userData.neverBatch = true;
+        });
+        if (wId === 'dynamite') {
+          visual.scale.setScalar(1.35);
+          visual.rotation.set(0.25, 0.35, 0.15);
+          holder.position.y = 0.44;
+        } else if (wId === 'revolver') {
+          visual.scale.setScalar(1.25);
+          visual.rotation.set(-1.18, 0.15, 0);
+          holder.position.y = 0.64;
+        } else if (wId === 'crossbow') {
+          visual.scale.setScalar(1.18);
+          visual.rotation.set(-1.32, 0, 0);
+          holder.position.y = 0.66;
+        } else {
+          // Rifle / Shotgun / Hellfire stående skrått opp mot stativet
+          visual.scale.setScalar(1.26);
+          visual.rotation.set(1.34, Math.PI, 0.04);
+          holder.position.y = 0.66;
+        }
+        holder.add(visual);
+
+        // Romslig usynlig gripe-/treffboks rundt hvert enkelt våpen
+        const hitBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.40, 1.15, 0.46),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitBox.position.set(0, 0.05, 0);
+        holder.add(hitBox);
+
+        // Diskret gyllen ring under våpenet
+        const glowRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.13, 0.18, 16),
+          new THREE.MeshBasicMaterial({
+            color: 0xffd269,
+            transparent: true,
+            opacity: 0.62,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        glowRing.rotation.x = -Math.PI / 2;
+        glowRing.position.set(0, -holder.position.y + 0.095, 0.04);
+        holder.add(glowRing);
+
+        rack.add(holder);
+        const entry = {
+          weaponId: wId,
+          holder,
+          visual,
+          hitBox,
+          labelSprite,
+          ammoCooldown: 0,
+          baseY: holder.position.y,
+          pulseTimer: 0
+        };
+        hitBox.userData.worldWeaponEntry = entry;
+        worldWeaponPickups.push(entry);
+        worldWeaponHitMeshes.push(hitBox);
+      });
+
+      worldWeaponRacksGroup.add(rack);
+      rack.updateMatrixWorld(true);
+      return rack;
+    }
+
+    // Plasser brukbare våpenstativer rundt i Dustwood og ute i verdenen!
+    {
+      // 1) Rett ved Skytebanen utenfor Saloonen (synlig rett foran deg ved start!)
+      buildInteractiveWeaponRack(-1.95, getTerrainHeight(-1.95, 6.15, 0), 6.15, -0.32, ['shotgun', 'rifle', 'revolver', 'dynamite']);
+      // 2) Utenfor Våpensmeden (Gunsmith) langs hovedgata
+      buildInteractiveWeaponRack(4.65, getTerrainHeight(4.65, -8.35, 0), -8.35, -0.42, ['rifle', 'shotgun', 'crossbow']);
+      // 3) Ved Sheriff Vance & Safe House (klar til nattforsvar!)
+      buildInteractiveWeaponRack(-3.85, getTerrainHeight(-3.85, -3.20, 0), -3.20, 0.45, ['shotgun', 'rifle', 'dynamite']);
+      // 4) Ved Boot Hill kapell-inngangen (Sølv-armbrøst & Hagle mot nattmonstrene!)
+      buildInteractiveWeaponRack(-99.5, getTerrainHeight(-99.5, 3.2, 0), 3.2, 1.45, ['crossbow', 'shotgun']);
+      // 5) Ved Crimson Canyon gruveinngang (Dynamitt & Rifle mot barrikadene og bandittene!)
+      buildInteractiveWeaponRack(113.5, getTerrainHeight(113.5, -4.3, 0), -4.3, -1.45, ['dynamite', 'rifle', 'shotgun']);
+      // 6) Ved Southern Railway pansertog-angrepet
+      buildInteractiveWeaponRack(4.8, getTerrainHeight(4.8, 69.2, 0), 69.2, 0.15, ['rifle', 'shotgun']);
+      // 7) Fort Rattlesnake & Brimstone Ghost Town i yttermarka
+      buildInteractiveWeaponRack(394.5, getTerrainHeight(394.5, -365.5, 0), -365.5, 0.6, ['rifle', 'shotgun', 'dynamite']);
+      buildInteractiveWeaponRack(395.0, getTerrainHeight(395.0, 385.0, 0), 385.0, -0.6, ['crossbow', 'rifle', 'dynamite']);
+    }
+
+    function useWorldWeaponPickup(entry) {
+      if (!entry) return false;
+      const wId = entry.weaponId;
+      unlockedWeapons[wId] = true;
+      if (wId === 'crossbow' || wId === 'hellfire') {
+        storyState.hasVampireGear = true;
+      }
+      if (wId === 'dynamite') {
+        if (entry.ammoCooldown <= 0 && playerState.dynamite < 12) {
+          playerState.dynamite = Math.min(12, playerState.dynamite + 3);
+          entry.ammoCooldown = 25.0;
+        } else if (playerState.dynamite <= 0) {
+          playerState.dynamite = 2;
+        }
+      }
+      equipWeapon(wId, true);
+      entry.pulseTimer = 0.45;
+      if (playWeaponSwitchSfxFn) playWeaponSwitchSfxFn();
+      pulseRightHaptic();
+      const wName = getLocalizedWeaponName(wId);
+      const isNo = currentLang === 'no';
+      showFrontierToast(
+        isNo
+          ? `🔫 Våpen plukket opp & klar til bruk: ${wName}!`
+          : `🔫 Weapon picked up & ready: ${wName}!`,
+        3.5
+      );
+      checkStoryProgression();
+      saveCareerProgress();
+      updateStatusUI();
+      return true;
+    }
+
+    function tryRayWorldWeaponPickup(raycaster, maxDist = 5.4) {
+      if (worldWeaponHitMeshes.length === 0) return false;
+      worldWeaponRacksGroup.updateMatrixWorld(true);
+      const hits = raycaster.intersectObjects(worldWeaponHitMeshes, false);
+      if (hits.length > 0 && hits[0].distance <= maxDist) {
+        const entry = hits[0].object.userData.worldWeaponEntry;
+        if (entry) return useWorldWeaponPickup(entry);
+      }
+      return false;
+    }
+
+    function tryProximityWorldWeaponPickup(originWorldPos, maxDist = 1.95) {
+      let best = null;
+      let bestSq = maxDist * maxDist;
+      for (let i = 0; i < worldWeaponPickups.length; i++) {
+        const e = worldWeaponPickups[i];
+        e.hitBox.getWorldPosition(worldWeaponTmpPos);
+        const dx = originWorldPos.x - worldWeaponTmpPos.x;
+        const dy = originWorldPos.y - worldWeaponTmpPos.y;
+        const dz = originWorldPos.z - worldWeaponTmpPos.z;
+        const dSq = dx * dx + dy * dy * 0.35 + dz * dz;
+        if (dSq < bestSq) {
+          bestSq = dSq;
+          best = e;
+        }
+      }
+      return best ? useWorldWeaponPickup(best) : false;
+    }
+
+    function updateWorldWeaponPickups(dt, wt) {
+      for (let i = 0; i < worldWeaponPickups.length; i++) {
+        const e = worldWeaponPickups[i];
+        if (e.ammoCooldown > 0) e.ammoCooldown = Math.max(0, e.ammoCooldown - dt);
+        if (e.pulseTimer > 0) {
+          e.pulseTimer = Math.max(0, e.pulseTimer - dt);
+          const s = 1.0 + Math.sin((e.pulseTimer / 0.45) * Math.PI) * 0.18;
+          e.holder.scale.setScalar(s);
+        } else if (e.holder.scale.x !== 1) {
+          e.holder.scale.setScalar(1);
+        }
+        e.holder.position.y = e.baseY + Math.sin(wt * 2.1 + i * 0.9) * 0.015;
+      }
     }
 
     function updateControllerRayStyle(controller, wId) {
@@ -1032,6 +1305,7 @@
         const map = Object.create(null);
         WEAPON_ORDER.forEach((wId) => {
           const wm = createWeaponModel(wId);
+          wm.userData.neverBatch = true;
           wm.scale.setScalar(0.94);
           wm.position.set(0, -0.02, -0.03);
           wm.visible = wId === activeWeaponId;
@@ -1121,14 +1395,26 @@
         }
       });
 
-      // Høyre avtrekker = velg 3D-knapp (håndledd/skredder/våpensmed) eller skyt/kast
+      // Høyre avtrekker = velg 3D-knapp (håndledd/skredder/våpensmed/våpenstativ) eller skyt/kast
       controller.addEventListener('selectstart', (e) => {
         if (!renderer.xr.isPresenting) return;
         const data = e.data || {};
         if (data.handedness === 'right' || (!data.handedness && controller === vrHands.right)) {
           if (tryVRRightTriggerUI(controller)) return;
           shoot();
+        } else {
+          tryVRLeftTriggerShopUI(controller);
         }
+      });
+
+      // VR Grip / Squeeze-knapp på begge hender = plukk opp våpen som står rundt i verden!
+      controller.addEventListener('squeezestart', () => {
+        if (!renderer.xr.isPresenting) return;
+        controller.getWorldPosition(worldWeaponTmpPos);
+        if (tryProximityWorldWeaponPickup(worldWeaponTmpPos, 1.25)) return;
+        setRayFromVRController(controller);
+        if (tryRayWorldWeaponPickup(uiRaycaster, 5.8)) return;
+        tryRayBoardInteractions();
       });
     });
 
@@ -2285,21 +2571,45 @@
     let snapTurnCooldown = 0;
     let snapTurnReady = true;
     let vrWeaponBtnPrev = false;
+    let vrJumpBtnPrev = false;
+    let vrDuckStickPrev = false;
 
     function updateVRWeaponSwitchButton() {
       if (!renderer.xr.isPresenting) {
         vrWeaponBtnPrev = false;
+        vrJumpBtnPrev = false;
+        vrDuckStickPrev = false;
         return;
       }
       const gpR = getHandGamepad('right') || (vrHands.right && vrHands.right.userData.gamepad) || null;
       const gpL = getHandGamepad('left') || (vrHands.left && vrHands.left.userData.gamepad) || null;
-      const aPressed = !!(gpR && gpR.buttons && ((gpR.buttons[4] && gpR.buttons[4].pressed) || (gpR.buttons[5] && gpR.buttons[5].pressed)));
-      const xPressed = !!(gpL && gpL.buttons && ((gpL.buttons[4] && gpL.buttons[4].pressed) || (gpL.buttons[5] && gpL.buttons[5].pressed)));
-      const nowPressed = aPressed || xPressed;
-      if (nowPressed && !vrWeaponBtnPrev) {
+
+      // A / X (buttons[4]) = bytt våpen
+      const aPressed = !!(gpR && gpR.buttons && gpR.buttons[4] && gpR.buttons[4].pressed);
+      const xPressed = !!(gpL && gpL.buttons && gpL.buttons[4] && gpL.buttons[4].pressed);
+      const nowWeaponPressed = aPressed || xPressed;
+      if (nowWeaponPressed && !vrWeaponBtnPrev) {
         cycleUnlockedWeapon(1);
       }
-      vrWeaponBtnPrev = nowPressed;
+      vrWeaponBtnPrev = nowWeaponPressed;
+
+      // B / Y (buttons[5]) ELLER høyre tommelstikke OPP = HOPP!
+      const bPressed = !!(gpR && gpR.buttons && gpR.buttons[5] && gpR.buttons[5].pressed);
+      const yPressed = !!(gpL && gpL.buttons && gpL.buttons[5] && gpL.buttons[5].pressed);
+      const rStickY = gpR && gpR.axes ? (gpR.axes[3] !== undefined ? gpR.axes[3] : (gpR.axes[1] || 0)) : 0;
+      const stickUp = rStickY < -0.60 && Math.abs(gpR && gpR.axes ? (gpR.axes[2] ?? gpR.axes[0] ?? 0) : 0) < 0.55;
+      const nowJump = bPressed || yPressed || stickUp;
+      if (nowJump && !vrJumpBtnPrev) {
+        triggerPlayerJump();
+      }
+      vrJumpBtnPrev = nowJump;
+
+      // Høyre tommelstikke NED = veksle DUKK (Crouch / Duck) av/på!
+      const stickDown = rStickY > 0.62 && Math.abs(gpR && gpR.axes ? (gpR.axes[2] ?? gpR.axes[0] ?? 0) : 0) < 0.55;
+      if (stickDown && !vrDuckStickPrev) {
+        togglePlayerCrouch();
+      }
+      vrDuckStickPrev = stickDown;
     }
 
     const moveForward = new THREE.Vector3();
@@ -2309,13 +2619,15 @@
     function clampPlayerRig() {
       playerRig.position.x = THREE.MathUtils.clamp(playerRig.position.x, -PLAY_AREA_LIMIT, PLAY_AREA_LIMIT);
       playerRig.position.z = THREE.MathUtils.clamp(playerRig.position.z, -PLAY_AREA_LIMIT, PLAY_AREA_LIMIT);
-      const refY = isRidingHorse ? (playerRig.position.y - 1.15) : playerRig.position.y;
+      const refY = isRidingHorse
+        ? (playerRig.position.y - 1.15 - playerJumpOffset)
+        : (playerRig.position.y - playerJumpOffset);
       const gY = getTerrainHeight(playerRig.position.x, playerRig.position.z, refY);
       if (isRidingHorse && gY < -1.1) {
         isRidingHorse = false;
         updateStatusUI();
       }
-      playerRig.position.y = gY + (isRidingHorse ? 1.15 : 0);
+      playerRig.position.y = gY + (isRidingHorse ? 1.15 : 0) + playerJumpOffset;
     }
 
     function moveInLookDirection(strafe, forwardAmount, speed, dt) {
@@ -2332,7 +2644,8 @@
       if (moveVector.lengthSq() === 0) return;
 
       const trailMult = (1 + (homesteadRanks.trailblazer || 0) * 0.02) * (mmoSystem ? mmoSystem.getMoveSpeedMultiplier() : 1.0);
-      const actualSpeed = (isRidingHorse ? speed * 2.0 : speed) * trailMult;
+      const crouchMult = (!isRidingHorse && isPlayerCrouchingNow()) ? 0.68 : 1.0;
+      const actualSpeed = (isRidingHorse ? speed * 2.0 : speed * crouchMult) * trailMult;
       currentMoveSpeed = actualSpeed;
       currentMoveDirX = moveVector.x;
       currentMoveDirZ = moveVector.z;
@@ -2473,13 +2786,35 @@
           playShopDenySound();
         }
       }
+      if (e.code === 'Space' && !renderer.xr.isPresenting) {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        e.preventDefault();
+        if (!e.repeat) triggerPlayerJump();
+      }
+      if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !renderer.xr.isPresenting) {
+        pcHoldCrouch = true;
+        syncCrouchButtonsUI();
+      }
+      if ((e.code === 'KeyZ' || keyLower === 'z') && !e.repeat && !renderer.xr.isPresenting) {
+        togglePlayerCrouch();
+      }
       if ((e.code === 'KeyQ' || keyLower === 'q') && !e.repeat && !renderer.xr.isPresenting) {
         cycleUnlockedWeapon(1);
       }
       if ((e.code === 'KeyE' || e.code === 'KeyH' || keyLower === 'e' || keyLower === 'h') && !e.repeat && !renderer.xr.isPresenting) {
+        uiPointerNDC.set(0, 0);
+        uiRaycaster.setFromCamera(uiPointerNDC, camera);
+        if (e.code === 'KeyE' && (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.0))) {
+          return;
+        }
         tryEatFood();
       }
       if ((e.code === 'KeyF' || keyLower === 'f') && !e.repeat && !renderer.xr.isPresenting) {
+        uiPointerNDC.set(0, 0);
+        uiRaycaster.setFromCamera(uiPointerNDC, camera);
+        if (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.0)) {
+          return;
+        }
         tryKeyFSafeHouseDoor();
       }
       if ((e.code === 'KeyC' || keyLower === 'c') && !e.repeat && !renderer.xr.isPresenting) {
@@ -2532,10 +2867,18 @@
 
     window.addEventListener('keyup', (e) => {
       pcKeys[e.code] = false;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+        pcHoldCrouch = !!(pcKeys.ControlLeft || pcKeys.ControlRight);
+        syncCrouchButtonsUI();
+      }
     });
 
     window.addEventListener('blur', () => {
       Object.keys(pcKeys).forEach((code) => {
         pcKeys[code] = false;
       });
+      if (pcHoldCrouch) {
+        pcHoldCrouch = false;
+        syncCrouchButtonsUI();
+      }
     });

@@ -37,6 +37,35 @@ function isObjectWithHook(ud) {
   return false;
 }
 
+function hasUnmergeableAncestor(obj, rootLimit) {
+  let p = obj;
+  while (p && p !== rootLimit) {
+    if (p.visible === false) return true;
+    if (p.isCamera || p.isLight) return true;
+    if (
+      p.name === 'PlayerRig' ||
+      p.name === 'VRQuestScrollGroup' ||
+      p.name === 'WorldWeaponRacks' ||
+      p.name === 'PracticeRangeGroup'
+    ) {
+      return true;
+    }
+    const ud = p.userData;
+    if (
+      ud &&
+      (ud.neverBatch ||
+        ud.isDynamicGroup ||
+        ud.isVRController ||
+        ud.worldWeaponPickup ||
+        ud.weapons)
+    ) {
+      return true;
+    }
+    p = p.parent;
+  }
+  return false;
+}
+
 /**
  * Slår alle kontaktskygger (samme geometri + materiale) sammen til InstancedMesh
  * per 120 m sektor. Returnerer antall fjernede draw calls.
@@ -51,6 +80,7 @@ function instanceContactShadows(scene, contactShadowMat, contactShadowGeo, prote
     if (o.material !== contactShadowMat) return;
     if (contactShadowGeo && o.geometry !== contactShadowGeo) return;
     if (protectedObjects && protectedObjects.has(o)) return;
+    if (hasUnmergeableAncestor(o, scene)) return;
     collected.push(o);
   });
 
@@ -333,6 +363,7 @@ function mergeSceneStatic(scene, roots, protectedObjects, sectorSize, stats, dyn
     const visit = (o) => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
       if (isDynamicDescendant(o, dynamicRoots, scene)) return;
+      if (hasUnmergeableAncestor(o, scene)) return;
       if (!o.material || Array.isArray(o.material) || o.material.transparent) return;
       if (o.userData && (o.userData.neverBatch || isObjectWithHook(o.userData))) return;
       if (o.userData && o.userData.mergedChunk) return;
@@ -429,6 +460,7 @@ function mergeSceneStatic(scene, roots, protectedObjects, sectorSize, stats, dyn
         if (o.userData && (o.userData.neverBatch || isObjectWithHook(o.userData))) return;
         if (protectedObjects && protectedObjects.has(o)) return;
         if (isDynamicDescendant(o, dynamicRoots, scene)) return;
+        if (hasUnmergeableAncestor(o, scene)) return;
         if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         transp.push(o);
       });

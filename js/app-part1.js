@@ -46,11 +46,14 @@ const {
 
     // Spiller-rigg som samler kamera og begge VR-kontrollerne
     const playerRig = new THREE.Group();
+    playerRig.name = 'PlayerRig';
+    playerRig.userData.neverBatch = true;
     playerRig.position.set(0, 0, 14.5);
     // eyeRig ligger mellom riggen og kameraet. Den bærer øyehøyde-kompensasjonen
-    // (sitting/stående VR, PC og hesterygg) uten å endre playerRig.position.y,
-    // som fortsatt betyr «føttene på bakken» for all spillmekanikk.
+    // (sitting/stående VR, PC, dukking og hesterygg) uten å endre bakkereferansen.
     const eyeRig = new THREE.Group();
+    eyeRig.name = 'EyeRig';
+    eyeRig.userData.neverBatch = true;
     playerRig.add(eyeRig);
     eyeRig.add(camera);
     scene.add(playerRig);
@@ -58,9 +61,69 @@ const {
     const TARGET_EYE_HEIGHT = 1.68;   // menneskelig øyehøyde over bakken
     const PC_EYE_HEIGHT = 1.70;       // PC / iPad
     const HORSE_EYE_HEIGHT = 2.45;    // på hesteryggen
+    const JUMP_VELOCITY = 6.0;        // gir ~1.16 m hopphøyde over gjerder/tønner
+    const JUMP_GRAVITY = 15.5;
+    const CROUCH_EYE_DROP = 0.58;     // senker øyne + hitbox bak dekning
     let eyeManualOffset = 0;          // Stå/Sitt-bryter (+0,45 m)
-    let eyeHeightCompensation = 0;    // automatisk kalibrering i VR
-    let measuredHeadHeight = 0;       // XR-posens høyde over riggen
+    let eyeHeightCompensation = 0;    // kalibrert base-kompensasjon i VR
+    let measuredHeadHeight = 0;       // XR-posens nåværende høyde over riggen
+    let vrRestHeadY = 1.65;           // kalibrert hvilehøyde i VR (slik at fysisk dukking virker 1:1!)
+    let vrHeadCalibrated = false;
+    let playerJumpOffset = 0;
+    let playerJumpVel = 0;
+    let isCrouching = false;
+    let pcHoldCrouch = false;
+    let crouchBlend = 0;
+    let vrQuestHudVisible = true;
+
+    function isPlayerCrouchingNow() {
+      return Boolean(isCrouching || pcHoldCrouch);
+    }
+
+    function calibrateVRRestHeight(forceNow = false) {
+      if (camera.position.y !== 0 && (forceNow || !vrHeadCalibrated)) {
+        vrRestHeadY = THREE.MathUtils.clamp(camera.position.y, -0.4, 2.35);
+        vrHeadCalibrated = true;
+      }
+    }
+
+    function triggerPlayerJump() {
+      if (playerJumpOffset > 0.06) return false;
+      if (isCrouching) {
+        isCrouching = false;
+        if (typeof updateEyeHeightUI === 'function') updateEyeHeightUI();
+      }
+      playerJumpVel = isRidingHorse ? 6.8 : JUMP_VELOCITY;
+      playerJumpOffset = 0.02;
+      if (typeof syncCrouchButtonsUI === 'function') syncCrouchButtonsUI();
+      return true;
+    }
+
+    function togglePlayerCrouch(forceState) {
+      if (typeof forceState === 'boolean') {
+        isCrouching = forceState;
+      } else {
+        isCrouching = !isCrouching;
+      }
+      if (typeof updateEyeHeightUI === 'function') updateEyeHeightUI();
+      if (typeof syncCrouchButtonsUI === 'function') syncCrouchButtonsUI();
+      return isCrouching;
+    }
+
+    function updateJumpAndCrouch(dt) {
+      const targetCrouch = isPlayerCrouchingNow() ? 1 : 0;
+      crouchBlend += (targetCrouch - crouchBlend) * Math.min(1, dt * 11.5);
+      if (Math.abs(targetCrouch - crouchBlend) < 0.004) crouchBlend = targetCrouch;
+
+      if (playerJumpOffset > 0 || playerJumpVel !== 0) {
+        playerJumpOffset += playerJumpVel * dt;
+        playerJumpVel -= JUMP_GRAVITY * dt;
+        if (playerJumpOffset <= 0) {
+          playerJumpOffset = 0;
+          playerJumpVel = 0;
+        }
+      }
+    }
 
     function updateEyeHeight(isXR) {
       if (!isXR) {
@@ -68,23 +131,30 @@ const {
         eyeRig.position.y = 0;
         // Tredjepersons-kameraet plasseres av shop-and-camera-systemet – ikke rør det.
         if (shopAndCameraSystem && shopAndCameraSystem.isThirdPersonActive && shopAndCameraSystem.isThirdPersonActive()) return;
-        const target = isRidingHorse ? HORSE_EYE_HEIGHT : PC_EYE_HEIGHT;
+        const target = (isRidingHorse ? HORSE_EYE_HEIGHT : PC_EYE_HEIGHT) - CROUCH_EYE_DROP * crouchBlend;
         if (Math.abs(camera.position.y - target) > 0.001) camera.position.y = target;
         return;
       }
-      // I WebXR settes camera.position av headset-posen hver frame. Høyden er
-      // enten over gulvet (local-floor, ~1,6–1,8 m) eller over startpunktet
-      // (local, ~0 m). Vi kompenserer slik at øyet alltid havner på 1,68 m.
+      // I WebXR bruker vi en kalibrert vrRestHeadY slik at når du fysisk bøyer knærne
+      // eller reiser deg med Meta Quest på hodet, følger øynene dine i spillet 1:1!
       measuredHeadHeight = camera.position.y;
+      if (!vrHeadCalibrated && Math.abs(measuredHeadHeight) > 0.02) {
+        vrRestHeadY = THREE.MathUtils.clamp(measuredHeadHeight, -0.4, 2.35);
+        vrHeadCalibrated = true;
+      } else if (vrHeadCalibrated && measuredHeadHeight > vrRestHeadY + 0.34) {
+        // Spilleren startet sittende og reiste seg helt opp
+        vrRestHeadY = measuredHeadHeight - 0.04;
+      }
       const target = TARGET_EYE_HEIGHT + eyeManualOffset;
       const rigOffset = isRidingHorse ? 1.15 : 0;
-      const comp = target - measuredHeadHeight - rigOffset;
-      eyeHeightCompensation = Math.max(-0.6, Math.min(1.9, comp));
+      const comp = target - vrRestHeadY - rigOffset - CROUCH_EYE_DROP * crouchBlend;
+      eyeHeightCompensation = Math.max(-1.25, Math.min(1.95, comp));
       eyeRig.position.y = eyeHeightCompensation;
     }
 
     function setEyeManualOffset(offset) {
       eyeManualOffset = Math.max(-0.6, Math.min(1.2, offset));
+      if (renderer.xr.isPresenting) calibrateVRRestHeight(true);
       updateEyeHeight(renderer.xr.isPresenting);
       if (typeof updateEyeHeightUI === 'function') updateEyeHeightUI();
     }
@@ -508,7 +578,21 @@ const {
     const btnTouchHorseEl = document.getElementById('btn-touch-horse');
     const btnTouchEatEl = document.getElementById('btn-touch-eat');
     const btnTouchUseEl = document.getElementById('btn-touch-use');
+    const btnTouchJumpEl = document.getElementById('btn-touch-jump');
+    const btnTouchCrouchEl = document.getElementById('btn-touch-crouch');
     const btnTouchFireEl = document.getElementById('btn-touch-fire');
+
+    function syncCrouchButtonsUI() {
+      const crouched = isPlayerCrouchingNow();
+      const isNo = currentLang === 'no';
+      if (btnTouchCrouchEl) {
+        btnTouchCrouchEl.classList.toggle('active', crouched);
+        btnTouchCrouchEl.textContent = crouched ? (isNo ? '🟢 DUKKET' : '🟢 DUCKED') : (isNo ? '⬇️ DUKK' : '⬇️ DUCK');
+      }
+      if (btnTouchJumpEl) {
+        btnTouchJumpEl.textContent = isNo ? '⬆️ HOPP' : '⬆️ JUMP';
+      }
+    }
 
     // Lagrede følsomhets-, grafikk- og kontrollinnstillinger for VR, Telefon, PC og Pad
     const CONTROL_STORAGE_KEY = 'western_vr_controls_v1';
@@ -609,6 +693,7 @@ const {
       if (btnTouchHorseEl && dict.touchHorse) btnTouchHorseEl.textContent = dict.touchHorse;
       if (btnTouchEatEl && dict.touchEat) btnTouchEatEl.textContent = dict.touchEat;
       if (btnTouchUseEl && dict.touchUse) btnTouchUseEl.textContent = dict.touchUse;
+      syncCrouchButtonsUI();
     }
 
     function getLocalizedWeaponName(wId) {
@@ -1187,6 +1272,36 @@ const {
 
     // Venstre håndleddsgruppe: inneholder erme/mansjett, Sheriff-stjerne, wristBoard, spiseknapp og språkknapp
     const leftWristRig = new THREE.Group();
+    leftWristRig.name = 'LeftWristRig';
+    leftWristRig.userData.neverBatch = true;
+
+    // Diskret 3D Topp-Quest-felt i VR (øverst i kanten av synsfeltet slik at oppdrag alltid vises i Meta Quest VR!)
+    const vrTopQuestCanvas = document.createElement('canvas');
+    vrTopQuestCanvas.width = 768;
+    vrTopQuestCanvas.height = 156;
+    const vrTopQuestCtx = vrTopQuestCanvas.getContext('2d');
+    const vrTopQuestTexture = new THREE.CanvasTexture(vrTopQuestCanvas);
+    vrTopQuestTexture.colorSpace = THREE.SRGBColorSpace;
+    vrTopQuestTexture.anisotropy = maxAnisotropy;
+
+    const vrTopQuestBanner = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.126),
+      new THREE.MeshBasicMaterial({
+        map: vrTopQuestTexture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    vrTopQuestBanner.name = 'VRTopQuestBanner';
+    vrTopQuestBanner.userData.neverBatch = true;
+    vrTopQuestBanner.renderOrder = 995;
+    vrTopQuestBanner.position.set(0, 0.255, -1.06);
+    vrTopQuestBanner.rotation.x = 0.14;
+    vrTopQuestBanner.visible = false;
+    camera.add(vrTopQuestBanner);
 
     const leftSleeveMat = new THREE.MeshLambertMaterial({ color: 0xc8b28e });
     const leftCuffMat = new THREE.MeshLambertMaterial({ color: 0x8c6d46 });
@@ -1268,7 +1383,7 @@ const {
 
     const wristCanvas = document.createElement('canvas');
     wristCanvas.width = 640;
-    wristCanvas.height = 448;
+    wristCanvas.height = 512;
     const wristCtx = wristCanvas.getContext('2d');
 
     const wristTexture = new THREE.CanvasTexture(wristCanvas);
@@ -1276,7 +1391,7 @@ const {
     wristTexture.anisotropy = maxAnisotropy;
 
     const wristBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.196),
+      new THREE.PlaneGeometry(0.28, 0.224),
       new THREE.MeshBasicMaterial({
         map: wristTexture,
         transparent: true,
@@ -1285,7 +1400,8 @@ const {
         toneMapped: false
       })
     );
-    wristBoard.position.set(0.055, 0.068, -0.04);
+    wristBoard.userData.neverBatch = true;
+    wristBoard.position.set(0.055, 0.078, -0.04);
     wristBoard.rotation.set(-0.65, 0.25, 0.15);
     leftWristRig.add(wristBoard);
 
@@ -1309,7 +1425,7 @@ const {
         toneMapped: false
       })
     );
-    eatWristButton.position.set(-0.044, -0.128, 0.002);
+    eatWristButton.position.set(-0.044, -0.142, 0.002);
     wristBoard.add(eatWristButton);
 
     // Klikkbar 3D-språkknapp (EN / NO) ved siden av spiseknappen på wristBoard i VR
@@ -1332,10 +1448,32 @@ const {
         toneMapped: false
       })
     );
-    langWristButton.position.set(0.099, -0.128, 0.002);
+    langWristButton.position.set(0.099, -0.142, 0.002);
     wristBoard.add(langWristButton);
 
-    // Klikkbar 3D-våpenbytteknapp («WEAPON / VÅPEN») rett under spise-/språkknappen i VR
+    // Klikkbar 3D-oppdragsknapp («QUEST / NESTE OPPDRAG») på håndleddet i VR
+    const questWristCanvas = document.createElement('canvas');
+    questWristCanvas.width = 576;
+    questWristCanvas.height = 96;
+    const questWristCtx = questWristCanvas.getContext('2d');
+    const questWristTexture = new THREE.CanvasTexture(questWristCanvas);
+    questWristTexture.colorSpace = THREE.SRGBColorSpace;
+    questWristTexture.anisotropy = maxAnisotropy;
+
+    const questWristButton = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.MeshBasicMaterial({
+        map: questWristTexture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    questWristButton.position.set(0, -0.196, 0.002);
+    wristBoard.add(questWristButton);
+
+    // Klikkbar 3D-våpenbytteknapp («WEAPON / VÅPEN») rett under oppdragsknappen i VR
     const weaponWristCanvas = document.createElement('canvas');
     weaponWristCanvas.width = 576;
     weaponWristCanvas.height = 96;
@@ -1355,7 +1493,7 @@ const {
         toneMapped: false
       })
     );
-    weaponWristButton.position.set(0, -0.182, 0.002);
+    weaponWristButton.position.set(0, -0.250, 0.002);
     wristBoard.add(weaponWristButton);
 
     // Klikkbar 3D-hesteknapp («CALL HORSE / ROP PÅ HEST») rett under våpenknappen i VR
@@ -1378,11 +1516,53 @@ const {
         toneMapped: false
       })
     );
-    horseWristButton.position.set(0, -0.236, 0.002);
+    horseWristButton.position.set(0, -0.304, 0.002);
     wristBoard.add(horseWristButton);
 
+    // Klikkbar 3D HOPP- og DUKK-rad på venstre håndledd i VR
+    const jumpWristCanvas = document.createElement('canvas');
+    jumpWristCanvas.width = 288;
+    jumpWristCanvas.height = 96;
+    const jumpWristCtx = jumpWristCanvas.getContext('2d');
+    const jumpWristTexture = new THREE.CanvasTexture(jumpWristCanvas);
+    jumpWristTexture.colorSpace = THREE.SRGBColorSpace;
+    jumpWristTexture.anisotropy = maxAnisotropy;
+
+    const jumpWristButton = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.136, 0.048),
+      new THREE.MeshBasicMaterial({
+        map: jumpWristTexture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    jumpWristButton.position.set(-0.072, -0.358, 0.002);
+    wristBoard.add(jumpWristButton);
+
+    const crouchWristCanvas = document.createElement('canvas');
+    crouchWristCanvas.width = 288;
+    crouchWristCanvas.height = 96;
+    const crouchWristCtx = crouchWristCanvas.getContext('2d');
+    const crouchWristTexture = new THREE.CanvasTexture(crouchWristCanvas);
+    crouchWristTexture.colorSpace = THREE.SRGBColorSpace;
+    crouchWristTexture.anisotropy = maxAnisotropy;
+
+    const crouchWristButton = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.136, 0.048),
+      new THREE.MeshBasicMaterial({
+        map: crouchWristTexture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false
+      })
+    );
+    crouchWristButton.position.set(0.072, -0.358, 0.002);
+    wristBoard.add(crouchWristButton);
+
     // Klikkbar 3D-høydeknapp (Stå / Sitt +45 cm) nederst på venstre håndledd.
-    // Løser «jeg føler at jeg går på bakken» når man spiller sittende i Quest.
     const heightWristCanvas = document.createElement('canvas');
     heightWristCanvas.width = 576;
     heightWristCanvas.height = 96;
@@ -1401,28 +1581,85 @@ const {
         toneMapped: false
       })
     );
-    heightWristButton.position.set(0, -0.29, 0.002);
+    heightWristButton.position.set(0, -0.412, 0.002);
     wristBoard.add(heightWristButton);
 
     function updateEyeHeightUI() {
-      if (!heightWristCtx) return;
       const isNo = currentLang === 'no';
-      heightWristCtx.clearRect(0, 0, heightWristCanvas.width, heightWristCanvas.height);
-      drawRoundedRect(heightWristCtx, 6, 6, heightWristCanvas.width - 12, 84, 18);
-      heightWristCtx.fillStyle = eyeManualOffset > 0.2 ? 'rgba(40, 62, 86, 0.96)' : 'rgba(52, 34, 18, 0.96)';
-      heightWristCtx.fill();
-      heightWristCtx.lineWidth = 5;
-      heightWristCtx.strokeStyle = eyeManualOffset > 0.2 ? '#9fd4ff' : '#d49d56';
-      heightWristCtx.stroke();
-      heightWristCtx.textAlign = 'center';
-      heightWristCtx.textBaseline = 'middle';
-      heightWristCtx.font = 'bold 26px sans-serif';
-      heightWristCtx.fillStyle = '#f2f8ff';
-      const label = eyeManualOffset > 0.2
-        ? (isNo ? 'SITT → STÅ +45 CM' : 'SIT → STAND +45 CM')
-        : (isNo ? 'STÅ → SITT +45 CM' : 'STAND → SIT +45 CM');
-      heightWristCtx.fillText(label, heightWristCanvas.width / 2, 50);
-      heightWristTexture.needsUpdate = true;
+      if (heightWristCtx) {
+        heightWristCtx.clearRect(0, 0, heightWristCanvas.width, heightWristCanvas.height);
+        drawRoundedRect(heightWristCtx, 6, 6, heightWristCanvas.width - 12, 84, 18);
+        heightWristCtx.fillStyle = eyeManualOffset > 0.2 ? 'rgba(40, 62, 86, 0.96)' : 'rgba(52, 34, 18, 0.96)';
+        heightWristCtx.fill();
+        heightWristCtx.lineWidth = 5;
+        heightWristCtx.strokeStyle = eyeManualOffset > 0.2 ? '#9fd4ff' : '#d49d56';
+        heightWristCtx.stroke();
+        heightWristCtx.textAlign = 'center';
+        heightWristCtx.textBaseline = 'middle';
+        heightWristCtx.font = 'bold 24px sans-serif';
+        heightWristCtx.fillStyle = '#f2f8ff';
+        const label = eyeManualOffset > 0.2
+          ? (isNo ? 'SITT → STÅ +45 CM' : 'SIT → STAND +45 CM')
+          : (isNo ? 'STÅ → SITT +45 CM' : 'STAND → SIT +45 CM');
+        heightWristCtx.fillText(label, heightWristCanvas.width / 2, 50);
+        heightWristTexture.needsUpdate = true;
+      }
+
+      if (jumpWristCtx) {
+        jumpWristCtx.clearRect(0, 0, jumpWristCanvas.width, jumpWristCanvas.height);
+        drawRoundedRect(jumpWristCtx, 6, 6, jumpWristCanvas.width - 12, 84, 18);
+        jumpWristCtx.fillStyle = 'rgba(42, 64, 34, 0.96)';
+        jumpWristCtx.fill();
+        jumpWristCtx.lineWidth = 5;
+        jumpWristCtx.strokeStyle = '#a8ef8e';
+        jumpWristCtx.stroke();
+        jumpWristCtx.textAlign = 'center';
+        jumpWristCtx.textBaseline = 'middle';
+        jumpWristCtx.font = 'bold 26px sans-serif';
+        jumpWristCtx.fillStyle = '#f2ffea';
+        jumpWristCtx.fillText(isNo ? '⬆️ HOPP [B/↑]' : '⬆️ JUMP [B/↑]', jumpWristCanvas.width / 2, 50);
+        jumpWristTexture.needsUpdate = true;
+      }
+
+      if (crouchWristCtx) {
+        const crouched = isPlayerCrouchingNow();
+        crouchWristCtx.clearRect(0, 0, crouchWristCanvas.width, crouchWristCanvas.height);
+        drawRoundedRect(crouchWristCtx, 6, 6, crouchWristCanvas.width - 12, 84, 18);
+        crouchWristCtx.fillStyle = crouched ? 'rgba(34, 86, 58, 0.98)' : 'rgba(58, 38, 20, 0.96)';
+        crouchWristCtx.fill();
+        crouchWristCtx.lineWidth = 5;
+        crouchWristCtx.strokeStyle = crouched ? '#7cf5a4' : '#e5b25d';
+        crouchWristCtx.stroke();
+        crouchWristCtx.textAlign = 'center';
+        crouchWristCtx.textBaseline = 'middle';
+        crouchWristCtx.font = 'bold 26px sans-serif';
+        crouchWristCtx.fillStyle = '#fff8e6';
+        crouchWristCtx.fillText(
+          crouched ? (isNo ? '🟢 DUKKET' : '🟢 DUCKED') : (isNo ? '⬇️ DUKK [↓]' : '⬇️ DUCK [↓]'),
+          crouchWristCanvas.width / 2,
+          50
+        );
+        crouchWristTexture.needsUpdate = true;
+      }
+
+      if (questWristCtx) {
+        questWristCtx.clearRect(0, 0, questWristCanvas.width, questWristCanvas.height);
+        drawRoundedRect(questWristCtx, 6, 6, questWristCanvas.width - 12, 84, 18);
+        questWristCtx.fillStyle = activeQuest ? 'rgba(36, 74, 38, 0.96)' : 'rgba(84, 52, 16, 0.96)';
+        questWristCtx.fill();
+        questWristCtx.lineWidth = 5;
+        questWristCtx.strokeStyle = activeQuest ? '#8ef08a' : '#ffd86b';
+        questWristCtx.stroke();
+        questWristCtx.textAlign = 'center';
+        questWristCtx.textBaseline = 'middle';
+        questWristCtx.font = 'bold 25px sans-serif';
+        questWristCtx.fillStyle = '#fff9e6';
+        const qLabel = activeQuest
+          ? (isNo ? `📜 BYTT OPPDRAG (#${activeQuest.seq})` : `📜 CYCLE QUEST (#${activeQuest.seq})`)
+          : (isNo ? '📜 START NESTE OPPDRAG (!)' : '📜 ACCEPT NEXT QUEST (!)');
+        questWristCtx.fillText(qLabel, questWristCanvas.width / 2, 50);
+        questWristTexture.needsUpdate = true;
+      }
     }
 
     function toggleEyeHeightMode() {
@@ -1763,7 +2000,7 @@ const {
       wristCtx.clearRect(0, 0, wristCanvas.width, wristCanvas.height);
 
       // Mørk lær-/trebakgrunn med messingramme
-      drawRoundedRect(wristCtx, 8, 8, 624, 432, 24);
+      drawRoundedRect(wristCtx, 8, 8, 624, 496, 24);
       wristCtx.fillStyle = 'rgba(38, 22, 11, 0.95)';
       wristCtx.fill();
       wristCtx.lineWidth = 6;
@@ -1778,74 +2015,152 @@ const {
       const headerLabel = playerState.title
         ? `${dict.wristLegendPrefix}${playerState.title.toUpperCase()}`
         : dict.wristHeader;
-      wristCtx.fillText(headerLabel, 34, 44);
+      wristCtx.fillText(headerLabel, 34, 42);
 
       if (hasSheriffStar) {
-        drawSheriffStar2D(wristCtx, 584, 44, 19, 9.5);
+        drawSheriffStar2D(wristCtx, 584, 42, 19, 9.5);
       }
 
       wristCtx.strokeStyle = 'rgba(217, 160, 78, 0.4)';
       wristCtx.lineWidth = 2;
       wristCtx.beginPath();
-      wristCtx.moveTo(34, 72);
-      wristCtx.lineTo(606, 72);
+      wristCtx.moveTo(34, 70);
+      wristCtx.lineTo(606, 70);
       wristCtx.stroke();
 
-      wristCtx.font = 'bold 29px sans-serif';
+      wristCtx.font = 'bold 28px sans-serif';
       wristCtx.fillStyle = '#fff4dc';
-      wristCtx.fillText(`${dict.hudHealth}: ${playerState.health}`, 34, 108);
+      wristCtx.fillText(`${dict.hudHealth}: ${playerState.health}`, 34, 104);
       wristCtx.fillStyle = '#ffe07a';
-      wristCtx.fillText(`${dict.hudGold}: ${playerState.gold}`, 250, 108);
+      wristCtx.fillText(`${dict.hudGold}: ${playerState.gold}`, 250, 104);
       wristCtx.fillStyle = '#fff4dc';
-      wristCtx.fillText(`${dict.hudTime}: ${playerState.timeOfDay}`, 440, 108);
+      wristCtx.fillText(`${dict.hudTime}: ${playerState.timeOfDay}`, 440, 104);
 
-      wristCtx.fillText(`${dict.hudFood}: ${playerState.food}`, 34, 156);
-      wristCtx.fillText(`${dict.hudPelts}: ${playerState.pelt}`, 205, 156);
+      wristCtx.fillText(`${dict.hudFood}: ${playerState.food}`, 34, 148);
+      wristCtx.fillText(`${dict.hudPelts}: ${playerState.pelt}`, 205, 148);
       wristCtx.fillStyle = '#ffe082';
-      wristCtx.fillText(`🪵 ${playerState.wood || 0}`, 360, 156);
+      wristCtx.fillText(`🪵 ${playerState.wood || 0}`, 360, 148);
       wristCtx.fillStyle = '#ffb88a';
-      wristCtx.fillText(`Dyn: ${playerState.dynamite}`, 465, 156);
-
-      wristCtx.font = 'bold 26px sans-serif';
-      wristCtx.fillStyle = '#bfe4ff';
-      wristCtx.fillText(`${dict.hudWeapon}: ${playerState.weapon}`, 34, 204);
+      wristCtx.fillText(`Dyn: ${playerState.dynamite}`, 465, 148);
 
       wristCtx.font = 'bold 25px sans-serif';
-      wristCtx.fillStyle = '#ffd98e';
-      wristCtx.fillText(`${dict.hudOutfit}: ${playerState.outfit}`, 34, 248);
+      wristCtx.fillStyle = '#bfe4ff';
+      wristCtx.fillText(`${dict.hudWeapon}: ${playerState.weapon}`, 34, 192);
 
-      // Skillelinje før 4-akts historie og dusøroppdrag på wristBoard
+      wristCtx.font = 'bold 24px sans-serif';
+      wristCtx.fillStyle = '#ffd98e';
+      wristCtx.fillText(`${dict.hudOutfit}: ${playerState.outfit}`, 34, 232);
+
+      // Skillelinje før historie-, dusør- og soneoppdrag på wristBoard
       wristCtx.strokeStyle = 'rgba(217, 160, 78, 0.35)';
       wristCtx.beginPath();
-      wristCtx.moveTo(34, 280);
-      wristCtx.lineTo(606, 280);
+      wristCtx.moveTo(34, 260);
+      wristCtx.lineTo(606, 260);
       wristCtx.stroke();
 
-      let storyFontSize = 23;
+      let storyFontSize = 22;
       wristCtx.font = `bold ${storyFontSize}px sans-serif`;
-      while (storyFontSize > 15 && wristCtx.measureText(storyLine).width > 572) {
+      while (storyFontSize > 14 && wristCtx.measureText(storyLine).width > 572) {
         storyFontSize -= 1;
         wristCtx.font = `bold ${storyFontSize}px sans-serif`;
       }
       wristCtx.fillStyle = '#ffe89e';
-      wristCtx.fillText(storyLine, 34, 316);
+      wristCtx.fillText(storyLine, 34, 294);
 
-      let questFontSize = 23;
+      const zoneQuestLine = mmoSystem && mmoSystem.getActiveZoneQuestSummary ? mmoSystem.getActiveZoneQuestSummary() : '';
+      let questDisplayLine = questLine;
+      if (!activeQuest) {
+        const nextIdx = getLowestOpenBoardSlotIndex();
+        const nextQ = getQuestBySeq(questBoardSlots[nextIdx], storyState.prestigeRank || 0);
+        const fmtNext = formatQuestTexts(nextQ, currentLang, { hasSheriffStar, hasGoldenRevolver });
+        questDisplayLine = currentLang === 'no'
+          ? `Neste dusør #${nextQ.seq}: ${fmtNext.title} (Klikk oppdragsknapp!)`
+          : `Next bounty #${nextQ.seq}: ${fmtNext.title} (Click Quest btn!)`;
+      }
+
+      let questFontSize = 22;
       wristCtx.font = `bold ${questFontSize}px sans-serif`;
-      while (questFontSize > 16 && wristCtx.measureText(questLine).width > 572) {
+      while (questFontSize > 14 && wristCtx.measureText(questDisplayLine).width > 572) {
         questFontSize -= 1;
         wristCtx.font = `bold ${questFontSize}px sans-serif`;
       }
-      wristCtx.fillStyle = activeQuest ? '#a6f096' : '#f5d284';
-      wristCtx.fillText(questLine, 34, 358);
+      wristCtx.fillStyle = activeQuest ? '#a6f096' : '#ffd878';
+      wristCtx.fillText(questDisplayLine, 34, 336);
+
+      if (zoneQuestLine) {
+        let zFont = 20;
+        wristCtx.font = `bold ${zFont}px sans-serif`;
+        while (zFont > 14 && wristCtx.measureText(zoneQuestLine).width > 572) {
+          zFont -= 1;
+          wristCtx.font = `bold ${zFont}px sans-serif`;
+        }
+        wristCtx.fillStyle = '#9fe2ff';
+        wristCtx.fillText(zoneQuestLine, 34, 376);
+      }
 
       if (playerHiddenStatus) {
-        wristCtx.font = 'bold 22px sans-serif';
+        wristCtx.font = 'bold 21px sans-serif';
         wristCtx.fillStyle = '#8ff0a8';
-        wristCtx.fillText(dict.hiddenStatus, 34, 398);
+        wristCtx.fillText(dict.hiddenStatus, 34, 416);
+      } else {
+        wristCtx.font = 'bold 19px sans-serif';
+        wristCtx.fillStyle = '#dec59b';
+        wristCtx.fillText(
+          currentLang === 'no'
+            ? 'Høyre stikke: ↑ Hopp • ↓ Dukk • Grip = Plukk opp våpen'
+            : 'Right stick: ↑ Jump • ↓ Duck • Grip = Grab world weapons',
+          34,
+          418
+        );
       }
 
       wristTexture.needsUpdate = true;
+
+      // Oppdater også 3D Topp-Quest-feltet i VR slik at aktivt oppdrag alltid er lesbart i Meta Quest!
+      if (vrTopQuestCtx) {
+        vrTopQuestCtx.clearRect(0, 0, vrTopQuestCanvas.width, vrTopQuestCanvas.height);
+        drawRoundedRect(vrTopQuestCtx, 6, 6, 756, 144, 20);
+        vrTopQuestCtx.fillStyle = 'rgba(26, 15, 7, 0.84)';
+        vrTopQuestCtx.fill();
+        vrTopQuestCtx.lineWidth = 4;
+        vrTopQuestCtx.strokeStyle = activeQuest ? '#8be884' : '#e5b25d';
+        vrTopQuestCtx.stroke();
+
+        vrTopQuestCtx.textAlign = 'left';
+        vrTopQuestCtx.textBaseline = 'middle';
+
+        let f1 = 22;
+        vrTopQuestCtx.font = `bold ${f1}px sans-serif`;
+        while (f1 > 14 && vrTopQuestCtx.measureText(storyLine).width > 720) {
+          f1 -= 1;
+          vrTopQuestCtx.font = `bold ${f1}px sans-serif`;
+        }
+        vrTopQuestCtx.fillStyle = '#ffe596';
+        vrTopQuestCtx.fillText(storyLine, 24, 38);
+
+        const vrBountyText = `🎯 ${questDisplayLine}`;
+        let f2 = 22;
+        vrTopQuestCtx.font = `bold ${f2}px sans-serif`;
+        while (f2 > 14 && vrTopQuestCtx.measureText(vrBountyText).width > 720) {
+          f2 -= 1;
+          vrTopQuestCtx.font = `bold ${f2}px sans-serif`;
+        }
+        vrTopQuestCtx.fillStyle = activeQuest ? '#9ef590' : '#ffd87a';
+        vrTopQuestCtx.fillText(vrBountyText, 24, 78);
+
+        const bottomVRLine = zoneQuestLine || (currentLang === 'no'
+          ? `❤️ ${playerState.health}  💰 ${playerState.gold}  🔫 ${playerState.weapon}  •  Venstre arm = Oppdrag/Meny`
+          : `❤️ ${playerState.health}  💰 ${playerState.gold}  🔫 ${playerState.weapon}  •  Left wrist = Quests/Menu`);
+        let f3 = 20;
+        vrTopQuestCtx.font = `bold ${f3}px sans-serif`;
+        while (f3 > 13 && vrTopQuestCtx.measureText(bottomVRLine).width > 720) {
+          f3 -= 1;
+          vrTopQuestCtx.font = `bold ${f3}px sans-serif`;
+        }
+        vrTopQuestCtx.fillStyle = '#bfe8ff';
+        vrTopQuestCtx.fillText(bottomVRLine, 24, 118);
+        vrTopQuestTexture.needsUpdate = true;
+      }
 
       updateEatWristButton();
       if (refreshTailorWorkshopHook) refreshTailorWorkshopHook();
@@ -1889,6 +2204,8 @@ const {
 
     for (let i = 0; i < 2; i++) {
       const controller = renderer.xr.getController(i);
+      controller.userData.neverBatch = true;
+      controller.userData.isVRController = true;
 
       // Enkel synlig hånd-/revolvermarkør og siktestråle i VR
       const handMarker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), barrelMat);
@@ -1932,9 +2249,13 @@ const {
 
     renderer.xr.addEventListener('sessionstart', () => {
       controllers.forEach((c) => { c.visible = true; });
+      vrHeadCalibrated = false;
+      vrTopQuestBanner.visible = vrQuestHudVisible;
+      updateStatusUI();
     });
     renderer.xr.addEventListener('sessionend', () => {
       controllers.forEach((c) => { c.visible = false; });
+      vrTopQuestBanner.visible = false;
     });
 
     // =========================================================================
@@ -2507,4 +2828,3 @@ const {
     }
 
     refreshTailorWorkshopHook = updateTailorWorkshopUI;
-
