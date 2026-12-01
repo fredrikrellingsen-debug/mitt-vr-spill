@@ -694,6 +694,8 @@ export function initRevolverAndAtmosphereFX({
 
   // --- 7c. Øvingsblinker: 5 flasker på en trestokk utenfor Saloonen ---
   const practiceRange = new THREE.Group();
+  practiceRange.name = 'PracticeRangeGroup';
+  practiceRange.userData.neverBatch = true;
   practiceRange.position.set(-3.9, 0, 5.2);
   practiceRange.rotation.y = 0.38;
   scene.add(practiceRange);
@@ -795,6 +797,7 @@ export function initRevolverAndAtmosphereFX({
   moonHalo.scale.set(28, 28, 1);
   moonGroup.add(moonHalo);
   moonGroup.position.set(-76, 86, -155);
+  moonGroup.userData.neverBatch = true;
   scene.add(moonGroup);
 
   const STAR_COUNT = 1250;
