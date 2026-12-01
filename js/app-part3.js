@@ -1181,7 +1181,12 @@
         }
       }
 
-      // 5. Klikk / pek på WoW Quest-Giver NPC-er i verden (gyllen ! og ?)
+      // 4b. Plukk opp og bruk våpen som står rundt på våpenstativer i spillet (innenfor 5,4 m)
+      if (typeof tryRayWorldWeaponPickup === 'function' && tryRayWorldWeaponPickup(uiRaycaster, 5.4)) {
+        return true;
+      }
+
+      // 5. Klikk / pek på WoW Quest-Giver NPC-er i verden (gyllen ! og ? + 3D VR oppdragsrull)
       if (mmoSystem && mmoSystem.tryRayNpcInteraction(uiRaycaster)) {
         return true;
       }
@@ -1335,9 +1340,23 @@
         cycleUnlockedWeapon(1);
         return true;
       }
+      if (typeof questWristButton !== 'undefined' && uiRaycaster.intersectObject(questWristButton, false).length > 0) {
+        acceptOrCycleBoardQuest();
+        return true;
+      }
       if (uiRaycaster.intersectObject(horseWristButton, false).length > 0) {
         if (isRidingHorse) toggleHorseMount();
         else if (callHorseHook) callHorseHook();
+        return true;
+      }
+      if (typeof jumpWristButton !== 'undefined' && uiRaycaster.intersectObject(jumpWristButton, false).length > 0) {
+        triggerPlayerJump();
+        playQuestSelectSound();
+        return true;
+      }
+      if (typeof crouchWristButton !== 'undefined' && uiRaycaster.intersectObject(crouchWristButton, false).length > 0) {
+        togglePlayerCrouch();
+        playQuestSelectSound();
         return true;
       }
       // Stå/Sitt-kalibrering (+45 cm) – egen knapp nederst på håndleddet
@@ -1346,17 +1365,27 @@
         playQuestSelectSound();
         return true;
       }
-      // I VR: klikk direkte på selve wristBoard når intet oppdrag er aktivt for å starte neste oppdrag med én gang!
-      if (!activeQuest && uiRaycaster.intersectObject(wristBoard, false).length > 0) {
+      // I VR: klikk direkte på selve wristBoard for å starte eller bytte oppdrag med én gang!
+      if (uiRaycaster.intersectObject(wristBoard, false).length > 0) {
         acceptOrCycleBoardQuest();
         return true;
       }
 
-      // 2. Sjekk klikk på skredder, våpensmed, Sheriff, oppdragstavle, Safe House-dør eller språkskilt
+      // 1b. Sjekk om høyre VR-hånd er kloss ved et verdensvåpen (< 0.95 m) når trigger trykkes
+      controller.getWorldPosition(worldWeaponTmpPos);
+      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(worldWeaponTmpPos, 0.95)) {
+        return true;
+      }
+
+      // 2. Sjekk klikk på våpenstativer, skredder, våpensmed, Sheriff, oppdragstavle, Safe House-dør eller språkskilt
       return tryRayBoardInteractions();
     }
 
     function tryVRLeftTriggerShopUI(controller) {
+      controller.getWorldPosition(worldWeaponTmpPos);
+      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(worldWeaponTmpPos, 0.95)) {
+        return true;
+      }
       setRayFromVRController(controller);
       return tryRayBoardInteractions();
     }
@@ -1379,14 +1408,15 @@
 
     // --- 8f. Spillerens helse, skade og gjenoppliving ---
     function updatePlayerBodyPoints() {
+      const crouchDrop = CROUCH_EYE_DROP * crouchBlend;
       if (!renderer.xr.isPresenting && shopAndCameraSystem && shopAndCameraSystem.isThirdPersonActive()) {
-        playerHeadPosition.set(playerRig.position.x, playerRig.position.y + 1.65, playerRig.position.z);
-        playerChestPosition.set(playerRig.position.x, playerRig.position.y + 1.20, playerRig.position.z);
+        playerHeadPosition.set(playerRig.position.x, playerRig.position.y + 1.65 - crouchDrop, playerRig.position.z);
+        playerChestPosition.set(playerRig.position.x, playerRig.position.y + 1.20 - crouchDrop, playerRig.position.z);
         return;
       }
       camera.getWorldPosition(playerHeadPosition);
       playerChestPosition.copy(playerHeadPosition);
-      playerChestPosition.y -= 0.45;
+      playerChestPosition.y -= 0.42;
     }
 
     function damagePlayer(amount) {
@@ -1616,6 +1646,7 @@
       getOutfitTier: () => currentOutfitTier,
       getExpansion: () => frontierExpansion,
       getMagicGraphics: () => magicGraphics,
+      isVRPresenting: () => Boolean(renderer && renderer.xr && renderer.xr.isPresenting),
       audio: {
         playQuestSelectSound,
         playQuestFanfare,
@@ -2111,9 +2142,15 @@
       tryEatFood();
     });
     bindTapActionButton(btnTouchUseEl, () => {
-      if (!tryPCShopInteraction(window.innerWidth * 0.5, window.innerHeight * 0.5)) {
-        tryKeyFSafeHouseDoor();
-      }
+      if (tryPCShopInteraction(window.innerWidth * 0.5, window.innerHeight * 0.5)) return;
+      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(playerHeadPosition, 2.35)) return;
+      tryKeyFSafeHouseDoor();
+    });
+    bindTapActionButton(btnTouchJumpEl, () => {
+      triggerPlayerJump();
+    });
+    bindTapActionButton(btnTouchCrouchEl, () => {
+      togglePlayerCrouch();
     });
 
     if (btnTouchFireEl) {
@@ -2493,16 +2530,55 @@
     if (typeof goldenHorseshoeHitMeshes !== 'undefined') addPerfProtected(goldenHorseshoeHitMeshes);
     if (typeof trainGatlingHitMeshes !== 'undefined') addPerfProtected(trainGatlingHitMeshes);
     if (typeof silverRelicHitMeshesRef !== 'undefined') addPerfProtected(silverRelicHitMeshesRef);
+    if (typeof worldWeaponHitMeshes !== 'undefined') addPerfProtected(worldWeaponHitMeshes);
+    addPerfProtected(playerRig);
+    addPerfProtected(leftWristRig);
+    addPerfProtected(wristBoard);
+    addPerfProtected(vrTopQuestBanner);
+    addPerfProtected(worldWeaponRacksGroup);
 
-    // Ytterkontinentet og spillerens egen kropp holdes utenfor: de er allerede
-    // få draw calls, og kroppen må kunne animeres fritt.
-    const PERF_MERGE_SKIP_NAMES = { PhotorealContinentRoot: 1, FrontierExpansionRoot: 1, LocalPlayerThirdPersonAvatar: 1 };
+    // Ekskluder spiller-rigg, våpenstativer, himmel/måne, flasker og roterende/opplukkbare samleobjekter fra statisk chunk-sammenslåing!
+    const nonStaticRootGroups = new Set([playerRig, worldWeaponRacksGroup, moonGroup, stars]);
+    const markNonStaticList = (arr) => {
+      if (!arr) return;
+      for (let i = 0; i < arr.length; i++) {
+        const it = arr[i];
+        const g = it && (it.group || it.root || it);
+        if (g && g.isObject3D) {
+          g.userData.neverBatch = true;
+          nonStaticRootGroups.add(g);
+        }
+      }
+    };
+    markNonStaticList(goldenHorseshoes);
+    markNonStaticList(goldPickups);
+    markNonStaticList(moonstoneTotems);
+    markNonStaticList(fortStrongboxes);
+    markNonStaticList(brimstoneTotems);
+    markNonStaticList(ancientRunes);
+    markNonStaticList(oasisIdols);
+    markNonStaticList(millCrates);
+    markNonStaticList(meteorCores);
+    markNonStaticList(starShards);
+    markNonStaticList(mineBarricades);
+    if (mmoSystem && mmoSystem.zoneNpcEntities) markNonStaticList(mmoSystem.zoneNpcEntities);
+
+    const PERF_MERGE_SKIP_NAMES = {
+      PhotorealContinentRoot: 1,
+      FrontierExpansionRoot: 1,
+      LocalPlayerThirdPersonAvatar: 1,
+      PlayerRig: 1,
+      VRQuestScrollGroup: 1,
+      WorldWeaponRacks: 1,
+      PracticeRangeGroup: 1
+    };
     const perfMergeTargets = [];
     for (let ci = 0; ci < scene.children.length; ci++) {
       const child = scene.children[ci];
       if (!child || !child.isObject3D) continue;
-      if (child.isLight || child.isCamera) continue;
+      if (child.isLight || child.isCamera || child.isPoints || child.isLine) continue;
       if (PERF_MERGE_SKIP_NAMES[child.name]) continue;
+      if (nonStaticRootGroups.has(child) || (child.userData && child.userData.neverBatch)) continue;
       perfMergeTargets.push({ group: child, sectorSize: 64, name: child.name || '' });
     }
     // --- 10c. Visuell normalisering: fargestandard, anisotropi, anti-plast og bakke-audit ---
@@ -2990,12 +3066,17 @@
         safeHouseDoorPivot.rotation.y = safeHouseDoorAngle;
       }
 
-      // Bevegelse, sikte, kontinuerlig avtrekker og våpenbytte på tvers av VR, Telefon, Pad og PC
+      // Hopp, dukk, bevegelse, sikte, avtrekker, våpenstativer og våpenbytte på tvers av VR, Telefon, Pad og PC
+      updateJumpAndCrouch(dt);
       updateVRWeaponSwitchButton();
       updateVRMovement(dt);
       updatePCMovement(dt);
       updateSnapTurn(dt);
+      clampPlayerRig();
       updateContinuousTrigger();
+      if (typeof updateWorldWeaponPickups === 'function') {
+        updateWorldWeaponPickups(dt, worldTime);
+      }
 
       // Skapninger, Mustang-hest, Grizzlybjørn, Banditter, Katakombevoktere, Lord Malakor og solide veggkollisjoner
       updateDeer(dt);
@@ -3263,5 +3344,22 @@
       },
       isRidingHorse() {
         return isRidingHorse;
-      }
+      },
+      triggerPlayerJump,
+      togglePlayerCrouch,
+      isPlayerCrouchingNow,
+      getJumpAndCrouchState() {
+        return {
+          jumpOffset: playerJumpOffset,
+          jumpVel: playerJumpVel,
+          isCrouching: isPlayerCrouchingNow(),
+          crouchBlend,
+          vrRestHeadY,
+          vrHeadCalibrated
+        };
+      },
+      worldWeaponPickups,
+      useWorldWeaponPickup,
+      wristBoard,
+      vrTopQuestBanner
     };
