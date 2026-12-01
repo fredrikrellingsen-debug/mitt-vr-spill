@@ -7,8 +7,8 @@ export const I18N = {
     saloonLangSign: 'LANGUAGE: [EN] / NO',
     saloonLangSub: 'Click or shoot to switch',
     pcHintHtml:
-      'PC: WASD = move • Click = FPS Mouse • X = Build Campfire (3 Wood, repels monsters!) • V = 1st/3rd Person • B = Shop • G = Skill • M = Co-op • K = Codex • J = Quest • 1–6/Q = weapon • C/R = horse<br />' +
-      'Phone & Pad: Left stick = move • Swipe = look • 🔥 Fire [X] = Safe Campfire • 🎥 View [V] • 🛒 Shop [B] • Meta Quest VR: Auto 1st-Person VR!',
+      'PC: WASD = move • Space = Jump • Ctrl/Z = Duck • E/Click = Use World Weapons • X = Campfire • V = 1st/3rd • B = Shop • G = Skill • M = Co-op • K = Codex • J = Quest • 1–6/Q = weapon • C/R = horse<br />' +
+      'Phone & Pad: Left stick = move • ⬆️ Jump / ⬇️ Duck • USE = Grab weapon • Meta Quest VR: Right stick ↑ Jump / ↓ Duck • Grip = Grab weapons • Left wrist = Quests!',
     sensBtn: (pct) => `⚙ Sens: ${pct}%`,
     sensTitle: 'CONTROLS, GRAPHICS & SAVE',
     sensLookLabel: 'Look Sensitivity',
@@ -883,8 +883,8 @@ export const I18N = {
     saloonLangSign: 'SPRÅK: EN / [NO]',
     saloonLangSub: 'Klikk eller skyt for å bytte',
     pcHintHtml:
-      'PC: WASD = gå • Klikk = FPS-mus • X = Lag leirbål (3 Ved, holder monstre borte!) • V = 1./3.-person • B = Butikk • G = Egenskap • M = Co-op • K = Kodeks • J = Oppdrag • 1–6/Q = våpen • C/R = hest<br />' +
-      'Telefon & Pad: Venstre spak = gå • Sveip = se rundt • 🔥 Bål [X] = trygt bål • 🎥 Visning [V] • 🛒 Butikk [B] • Meta Quest VR: Automatisk 1.-person VR!',
+      'PC: WASD = gå • Space = Hopp • Ctrl/Z = Dukk • E/Klikk = Bruk våpen i stativ • X = Leirbål • V = 1./3.-person • B = Butikk • G = Evne • M = Co-op • K = Kodeks • J = Oppdrag • 1–6/Q = våpen • C/R = hest<br />' +
+      'Telefon & Pad: Venstre spak = gå • ⬆️ Hopp / ⬇️ Dukk • BRUK = Ta våpen • Meta Quest VR: Høyre stikke ↑ Hopp / ↓ Dukk • Grip = Ta våpen • Venstre arm = Oppdrag!',
     sensBtn: (pct) => `⚙ Følsomhet: ${pct}%`,
     sensTitle: 'KONTROLLER, GRAFIKK & LAGRING',
     sensLookLabel: 'Sikte-følsomhet',
