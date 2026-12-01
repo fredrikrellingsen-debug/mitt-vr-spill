@@ -463,6 +463,7 @@ export function initMMOAndCoopSystem(ctx) {
   function buildZoneQuestNpcs() {
     WOW_ZONE_NPCS.forEach((npcDef) => {
       const root = new THREE.Group();
+      root.userData.neverBatch = true;
       const gy = getTerrainHeight(npcDef.x, npcDef.z, 0);
       root.position.set(npcDef.x, gy, npcDef.z);
       root.rotation.y = npcDef.yaw || 0;
@@ -606,14 +607,189 @@ export function initMMOAndCoopSystem(ctx) {
   let openNpcDialogId = null;
   let coopModalOpen = false;
 
+  // --- Ekte 3D VR Oppdragsrull i rommet (vises automatisk i Meta Quest VR når du snakker med en Quest-NPC!) ---
+  const vrQuestScrollGroup = new THREE.Group();
+  vrQuestScrollGroup.name = 'VRQuestScrollGroup';
+  vrQuestScrollGroup.userData.neverBatch = true;
+  vrQuestScrollGroup.visible = false;
+  scene.add(vrQuestScrollGroup);
+  const vrQuestOpenAnchor = new THREE.Vector3();
+  const vrQuestCamPos = new THREE.Vector3();
+  const vrQuestCamDir = new THREE.Vector3();
+
+  const vrScrollCanvas = document.createElement('canvas');
+  vrScrollCanvas.width = 768;
+  vrScrollCanvas.height = 512;
+  const vrScrollCtx = vrScrollCanvas.getContext('2d');
+  const vrScrollTex = new THREE.CanvasTexture(vrScrollCanvas);
+  vrScrollTex.colorSpace = THREE.SRGBColorSpace;
+
+  const vrScrollBacking = new THREE.Mesh(
+    new THREE.BoxGeometry(0.98, 0.72, 0.025),
+    new THREE.MeshBasicMaterial({ color: 0x2c190b, fog: false, toneMapped: false })
+  );
+  vrScrollBacking.position.set(0, 0, -0.016);
+  vrQuestScrollGroup.add(vrScrollBacking);
+
+  const vrScrollSurface = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.94, 0.62),
+    new THREE.MeshBasicMaterial({ map: vrScrollTex, transparent: true, fog: false, toneMapped: false, side: THREE.DoubleSide })
+  );
+  vrScrollSurface.position.set(0, 0.035, 0);
+  vrQuestScrollGroup.add(vrScrollSurface);
+
+  function makeVRScrollBtn(w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = 384;
+    cv.height = 88;
+    const cx = cv.getContext('2d');
+    const tx = new THREE.CanvasTexture(cv);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: tx, transparent: true, fog: false, toneMapped: false, side: THREE.DoubleSide })
+    );
+    return { mesh, cv, cx, tx };
+  }
+
+  const vrAcceptBtnObj = makeVRScrollBtn(0.54, 0.105);
+  vrAcceptBtnObj.mesh.position.set(-0.16, -0.255, 0.012);
+  vrQuestScrollGroup.add(vrAcceptBtnObj.mesh);
+
+  const vrCloseBtnObj = makeVRScrollBtn(0.28, 0.105);
+  vrCloseBtnObj.mesh.position.set(0.29, -0.255, 0.012);
+  vrQuestScrollGroup.add(vrCloseBtnObj.mesh);
+
+  function wrapCanvasLines(c2d, text, maxW, maxLines) {
+    const words = String(text || '').split(/\s+/);
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = cur ? `${cur} ${words[i]}` : words[i];
+      if (c2d.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = words[i];
+        if (lines.length >= maxLines - 1) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  function renderVRQuestScroll3D(npcDef, q, active, isNo, ml) {
+    const c = vrScrollCtx;
+    c.clearRect(0, 0, 768, 512);
+    c.fillStyle = 'rgba(34, 20, 10, 0.97)';
+    c.fillRect(10, 10, 748, 492);
+    c.lineWidth = 6;
+    c.strokeStyle = '#e5b25d';
+    c.strokeRect(10, 10, 748, 492);
+
+    c.textAlign = 'left';
+    c.textBaseline = 'top';
+    c.font = 'bold 22px Georgia, serif';
+    c.fillStyle = '#ffd275';
+    c.fillText(`${isNo ? npcDef.noName : npcDef.enName} — ${isNo ? npcDef.noZone : npcDef.enZone}`, 34, 28);
+
+    let badgeTxt = ml.questAvailableBadge;
+    let badgeCol = '#ffe45e';
+    if (active && active.readyToTurnIn) {
+      badgeTxt = ml.questTurnInBadge;
+      badgeCol = '#8eff82';
+    } else if (active) {
+      badgeTxt = `${ml.questInProgressBadge} (${active.progress}/${q.goal})`;
+      badgeCol = '#ffd97d';
+    }
+    c.font = 'bold 20px sans-serif';
+    c.fillStyle = badgeCol;
+    c.fillText(badgeTxt, 34, 60);
+
+    c.font = 'bold 31px Georgia, serif';
+    c.fillStyle = '#fff6dc';
+    c.fillText(isNo ? q.noTitle : q.enTitle, 34, 94);
+
+    c.font = '21px Georgia, serif';
+    c.fillStyle = '#f2dfc0';
+    const loreLines = wrapCanvasLines(c, `"${isNo ? q.noLore : q.enLore}"`, 696, 4);
+    for (let i = 0; i < loreLines.length; i++) {
+      c.fillText(loreLines[i], 34, 142 + i * 28);
+    }
+
+    const prog = active ? active.progress : 0;
+    c.font = 'bold 24px sans-serif';
+    c.fillStyle = '#ffe88a';
+    const taskLines = wrapCanvasLines(c, `🎯 ${isNo ? q.noTask : q.enTask} (${prog}/${q.goal})`, 696, 2);
+    for (let i = 0; i < taskLines.length; i++) {
+      c.fillText(taskLines[i], 34, 272 + i * 30);
+    }
+
+    const rewardParts = [`+${q.xp} XP`, `+${q.gold} ${isNo ? 'Gull' : 'Gold'}`];
+    if (q.food) rewardParts.push(`+${q.food} ${isNo ? 'Mat' : 'Food'}`);
+    if (q.pelts) rewardParts.push(`+${q.pelts} ${isNo ? 'Skinn' : 'Pelts'}`);
+    if (q.dynamite) rewardParts.push(`+${q.dynamite} ${isNo ? 'Dynamitt' : 'Dynamite'}`);
+    c.font = 'bold 21px sans-serif';
+    c.fillStyle = '#a8f5a2';
+    c.fillText(`${ml.questRewardsHdr} ${rewardParts.join(' • ')}`, 34, 348);
+    vrScrollTex.needsUpdate = true;
+
+    const drawBtn = (obj, label, bg, border, fg) => {
+      const bc = obj.cx;
+      bc.clearRect(0, 0, 384, 88);
+      bc.fillStyle = bg;
+      bc.fillRect(6, 6, 372, 76);
+      bc.lineWidth = 5;
+      bc.strokeStyle = border;
+      bc.strokeRect(6, 6, 372, 76);
+      bc.font = 'bold 25px sans-serif';
+      bc.fillStyle = fg;
+      bc.textAlign = 'center';
+      bc.textBaseline = 'middle';
+      bc.fillText(label, 192, 44);
+      obj.tx.needsUpdate = true;
+    };
+
+    if (active && active.readyToTurnIn) {
+      drawBtn(vrAcceptBtnObj, ml.questTurnInBtn, 'rgba(28,92,38,0.98)', '#8eff82', '#f2fff0');
+    } else if (active) {
+      drawBtn(vrAcceptBtnObj, `${prog}/${q.goal} — OK`, 'rgba(58,44,26,0.96)', '#c9a268', '#f0dec0');
+    } else {
+      drawBtn(vrAcceptBtnObj, ml.questAcceptBtn, 'rgba(92,58,16,0.98)', '#ffd866', '#fff8e2');
+    }
+    drawBtn(vrCloseBtnObj, ml.questCloseBtn, 'rgba(54,28,22,0.96)', '#e08b78', '#ffeae4');
+  }
+
+  function positionVRQuestScrollInFront() {
+    camera.getWorldPosition(vrQuestCamPos);
+    camera.getWorldDirection(vrQuestCamDir);
+    vrQuestCamDir.y = 0;
+    if (vrQuestCamDir.lengthSq() < 1e-5) vrQuestCamDir.set(0, 0, -1);
+    else vrQuestCamDir.normalize();
+    vrQuestScrollGroup.position.set(
+      vrQuestCamPos.x + vrQuestCamDir.x * 1.42,
+      Math.max(playerRig.position.y + 1.05, vrQuestCamPos.y - 0.08),
+      vrQuestCamPos.z + vrQuestCamDir.z * 1.42
+    );
+    vrQuestScrollGroup.lookAt(vrQuestCamPos.x, vrQuestScrollGroup.position.y, vrQuestCamPos.z);
+    vrQuestOpenAnchor.copy(playerRig.position);
+  }
+
   function openNpcQuestDialog(npcId) {
     const npcDef = WOW_ZONE_NPCS.find((n) => n.id === npcId);
     if (!npcDef || !npcQuestModalEl) return false;
+    const wasAlreadyOpen = vrQuestScrollGroup.visible && openNpcDialogId === npcId;
     openNpcDialogId = npcId;
     renderNpcQuestDialog();
-    npcQuestModalEl.classList.add('open');
-    if (document.pointerLockElement && document.exitPointerLock) {
-      document.exitPointerLock();
+    const inVR = document.body.classList.contains('in-vr') || !!(ctx.isVRPresenting && ctx.isVRPresenting());
+    if (inVR) {
+      if (!wasAlreadyOpen) positionVRQuestScrollInFront();
+      vrQuestScrollGroup.visible = true;
+    } else {
+      npcQuestModalEl.classList.add('open');
+      if (document.pointerLockElement && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
     }
     if (audio && audio.playQuestSelectSound) audio.playQuestSelectSound();
     return true;
@@ -621,6 +797,7 @@ export function initMMOAndCoopSystem(ctx) {
 
   function closeNpcQuestDialog() {
     openNpcDialogId = null;
+    vrQuestScrollGroup.visible = false;
     if (npcQuestModalEl) npcQuestModalEl.classList.remove('open');
   }
 
@@ -690,6 +867,7 @@ export function initMMOAndCoopSystem(ctx) {
       }
     }
     if (npcQuestCloseBtnEl) npcQuestCloseBtnEl.textContent = ml.questCloseBtn;
+    renderVRQuestScroll3D(npcDef, q, active, isNo, ml);
   }
 
   function acceptOrTurnInCurrentDialogQuest() {
@@ -2051,6 +2229,29 @@ export function initMMOAndCoopSystem(ctx) {
   }
 
   function tryRayNpcInteraction(raycaster) {
+    if (vrQuestScrollGroup.visible) {
+      vrQuestScrollGroup.updateMatrixWorld(true);
+      if (raycaster.intersectObject(vrAcceptBtnObj.mesh, false).length > 0) {
+        const active = openNpcDialogId ? mmoState.activeNpcQuests[openNpcDialogId] : null;
+        if (active && !active.readyToTurnIn) {
+          closeNpcQuestDialog();
+        } else {
+          acceptOrTurnInCurrentDialogQuest();
+        }
+        return true;
+      }
+      if (raycaster.intersectObject(vrCloseBtnObj.mesh, false).length > 0) {
+        closeNpcQuestDialog();
+        if (audio && audio.playQuestSelectSound) audio.playQuestSelectSound();
+        return true;
+      }
+      if (
+        raycaster.intersectObject(vrScrollSurface, false).length > 0 ||
+        raycaster.intersectObject(vrScrollBacking, false).length > 0
+      ) {
+        return true;
+      }
+    }
     if (npcHitMeshes.length === 0) return false;
     const hits = raycaster.intersectObjects(npcHitMeshes, false);
     if (hits.length > 0 && hits[0].distance <= 9.5) {
@@ -2062,6 +2263,33 @@ export function initMMOAndCoopSystem(ctx) {
     return false;
   }
 
+  function getActiveZoneQuestSummary() {
+    const isNo = getLang() === 'no';
+    const entries = Object.entries(mmoState.activeNpcQuests);
+    if (entries.length > 0) {
+      const [npcId, st] = entries[0];
+      const npc = WOW_ZONE_NPCS.find((n) => n.id === npcId);
+      const qTitle = isNo ? st.quest.noTitle : st.quest.enTitle;
+      const npcName = npc ? (isNo ? npc.noName : npc.enName) : '';
+      if (st.readyToTurnIn) {
+        return isNo ? `✓ Lever inn til ${npcName}: ${qTitle}` : `✓ Turn in to ${npcName}: ${qTitle}`;
+      }
+      return `📜 ${qTitle} (${st.progress}/${st.quest.goal})`;
+    }
+    let nearest = null;
+    let bestD = Infinity;
+    for (let i = 0; i < WOW_ZONE_NPCS.length; i++) {
+      const n = WOW_ZONE_NPCS[i];
+      const d = Math.hypot(playerRig.position.x - n.x, playerRig.position.z - n.z);
+      if (d < bestD) { bestD = d; nearest = n; }
+    }
+    if (nearest && bestD < 85) {
+      const nm = isNo ? nearest.noName : nearest.enName;
+      return isNo ? `! Snakk med ${nm} (${Math.round(bestD)}m)` : `! Talk to ${nm} (${Math.round(bestD)}m)`;
+    }
+    return '';
+  }
+
   // ==========================================================================
   // 7. HOVEDLØKKE-OPPDATERING (0 PER-FRAME ALLOKERINGER)
   // ==========================================================================
@@ -2069,6 +2297,14 @@ export function initMMOAndCoopSystem(ctx) {
   let minimapFrameSkip = 0;
 
   function updateMMOAndCoop(dt, worldTime) {
+    if (vrQuestScrollGroup.visible) {
+      const movedSq =
+        (playerRig.position.x - vrQuestOpenAnchor.x) * (playerRig.position.x - vrQuestOpenAnchor.x) +
+        (playerRig.position.z - vrQuestOpenAnchor.z) * (playerRig.position.z - vrQuestOpenAnchor.z);
+      if (movedSq > 36) {
+        closeNpcQuestDialog();
+      }
+    }
     // 1) Nedkjøling og aktive klasse-buffs + Sawbones Doc passiv regenerering
     if (mmoState.skillCooldown > 0) {
       const prevCeil = Math.ceil(mmoState.skillCooldown);
@@ -2237,6 +2473,7 @@ export function initMMOAndCoopSystem(ctx) {
     tryRandomCombatLootDrop,
     triggerClassSkill,
     tryRayNpcInteraction,
+    getActiveZoneQuestSummary,
     openNpcQuestDialog,
     closeNpcQuestDialog,
     acceptOrTurnInCurrentDialogQuest,
