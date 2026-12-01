@@ -75,6 +75,14 @@ export function initMobileHud() {
     horse: () => click('btn-touch-horse'),
     skill: () => click('btn-touch-skill'),
     campfire: () => click('btn-touch-campfire'),
+    jump() {
+      const S = window.__westernScene;
+      if (S && S.triggerPlayerJump) S.triggerPlayerJump();
+    },
+    crouch() {
+      const S = window.__westernScene;
+      if (S && S.togglePlayerCrouch) S.togglePlayerCrouch();
+    },
     stand() {
       const S = window.__westernScene;
       if (S && S.setEyeManualOffset) S.setEyeManualOffset(0);
