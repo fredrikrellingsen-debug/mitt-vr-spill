@@ -587,7 +587,7 @@ const {
       const isNo = currentLang === 'no';
       if (btnTouchCrouchEl) {
         btnTouchCrouchEl.classList.toggle('active', crouched);
-        btnTouchCrouchEl.textContent = crouched ? (isNo ? '🟢 DUKKET' : '🟢 DUCKED') : (isNo ? '⬇️ DUKK' : '⬇️ DUCK');
+        btnTouchCrouchEl.textContent = crouched ? (isNo ? '🟢 KRYP PÅ' : '🟢 CROUCH ON') : (isNo ? '⬇️ KRYP' : '⬇️ CROUCH');
       }
       if (btnTouchJumpEl) {
         btnTouchJumpEl.textContent = isNo ? '⬆️ HOPP' : '⬆️ JUMP';
@@ -1395,7 +1395,7 @@ const {
       new THREE.MeshBasicMaterial({
         map: wristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
@@ -1416,16 +1416,16 @@ const {
     eatBtnTexture.anisotropy = maxAnisotropy;
 
     const eatWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.192, 0.048),
+      new THREE.PlaneGeometry(0.192, 0.046),
       new THREE.MeshBasicMaterial({
         map: eatBtnTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    eatWristButton.position.set(-0.044, -0.142, 0.002);
+    eatWristButton.position.set(-0.044, -0.140, 0.002);
     wristBoard.add(eatWristButton);
 
     // Klikkbar 3D-språkknapp (EN / NO) ved siden av spiseknappen på wristBoard i VR
@@ -1439,16 +1439,16 @@ const {
     langWristTexture.anisotropy = maxAnisotropy;
 
     const langWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.082, 0.048),
+      new THREE.PlaneGeometry(0.082, 0.046),
       new THREE.MeshBasicMaterial({
         map: langWristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    langWristButton.position.set(0.099, -0.142, 0.002);
+    langWristButton.position.set(0.099, -0.140, 0.002);
     wristBoard.add(langWristButton);
 
     // Klikkbar 3D-oppdragsknapp («QUEST / NESTE OPPDRAG») på håndleddet i VR
@@ -1461,16 +1461,16 @@ const {
     questWristTexture.anisotropy = maxAnisotropy;
 
     const questWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.PlaneGeometry(0.28, 0.046),
       new THREE.MeshBasicMaterial({
         map: questWristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    questWristButton.position.set(0, -0.196, 0.002);
+    questWristButton.position.set(0, -0.192, 0.002);
     wristBoard.add(questWristButton);
 
     // Klikkbar 3D-våpenbytteknapp («WEAPON / VÅPEN») rett under oppdragsknappen i VR
@@ -1484,16 +1484,16 @@ const {
     weaponWristTexture.anisotropy = maxAnisotropy;
 
     const weaponWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.PlaneGeometry(0.28, 0.046),
       new THREE.MeshBasicMaterial({
         map: weaponWristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    weaponWristButton.position.set(0, -0.250, 0.002);
+    weaponWristButton.position.set(0, -0.244, 0.002);
     wristBoard.add(weaponWristButton);
 
     // Klikkbar 3D-hesteknapp («CALL HORSE / ROP PÅ HEST») rett under våpenknappen i VR
@@ -1507,60 +1507,17 @@ const {
     horseWristTexture.anisotropy = maxAnisotropy;
 
     const horseWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.PlaneGeometry(0.28, 0.046),
       new THREE.MeshBasicMaterial({
         map: horseWristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    horseWristButton.position.set(0, -0.304, 0.002);
+    horseWristButton.position.set(0, -0.296, 0.002);
     wristBoard.add(horseWristButton);
-
-    // Klikkbar 3D HOPP- og DUKK-rad på venstre håndledd i VR
-    const jumpWristCanvas = document.createElement('canvas');
-    jumpWristCanvas.width = 288;
-    jumpWristCanvas.height = 96;
-    const jumpWristCtx = jumpWristCanvas.getContext('2d');
-    const jumpWristTexture = new THREE.CanvasTexture(jumpWristCanvas);
-    jumpWristTexture.colorSpace = THREE.SRGBColorSpace;
-    jumpWristTexture.anisotropy = maxAnisotropy;
-
-    const jumpWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.136, 0.048),
-      new THREE.MeshBasicMaterial({
-        map: jumpWristTexture,
-        transparent: true,
-        side: THREE.DoubleSide,
-        fog: false,
-        toneMapped: false
-      })
-    );
-    jumpWristButton.position.set(-0.072, -0.358, 0.002);
-    wristBoard.add(jumpWristButton);
-
-    const crouchWristCanvas = document.createElement('canvas');
-    crouchWristCanvas.width = 288;
-    crouchWristCanvas.height = 96;
-    const crouchWristCtx = crouchWristCanvas.getContext('2d');
-    const crouchWristTexture = new THREE.CanvasTexture(crouchWristCanvas);
-    crouchWristTexture.colorSpace = THREE.SRGBColorSpace;
-    crouchWristTexture.anisotropy = maxAnisotropy;
-
-    const crouchWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.136, 0.048),
-      new THREE.MeshBasicMaterial({
-        map: crouchWristTexture,
-        transparent: true,
-        side: THREE.DoubleSide,
-        fog: false,
-        toneMapped: false
-      })
-    );
-    crouchWristButton.position.set(0.072, -0.358, 0.002);
-    wristBoard.add(crouchWristButton);
 
     // Klikkbar 3D-høydeknapp (Stå / Sitt +45 cm) nederst på venstre håndledd.
     const heightWristCanvas = document.createElement('canvas');
@@ -1572,16 +1529,16 @@ const {
     heightWristTexture.anisotropy = maxAnisotropy;
 
     const heightWristButton = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.048),
+      new THREE.PlaneGeometry(0.28, 0.046),
       new THREE.MeshBasicMaterial({
         map: heightWristTexture,
         transparent: true,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         fog: false,
         toneMapped: false
       })
     );
-    heightWristButton.position.set(0, -0.412, 0.002);
+    heightWristButton.position.set(0, -0.348, 0.002);
     wristBoard.add(heightWristButton);
 
     function updateEyeHeightUI() {
@@ -1603,43 +1560,6 @@ const {
           : (isNo ? 'STÅ → SITT +45 CM' : 'STAND → SIT +45 CM');
         heightWristCtx.fillText(label, heightWristCanvas.width / 2, 50);
         heightWristTexture.needsUpdate = true;
-      }
-
-      if (jumpWristCtx) {
-        jumpWristCtx.clearRect(0, 0, jumpWristCanvas.width, jumpWristCanvas.height);
-        drawRoundedRect(jumpWristCtx, 6, 6, jumpWristCanvas.width - 12, 84, 18);
-        jumpWristCtx.fillStyle = 'rgba(42, 64, 34, 0.96)';
-        jumpWristCtx.fill();
-        jumpWristCtx.lineWidth = 5;
-        jumpWristCtx.strokeStyle = '#a8ef8e';
-        jumpWristCtx.stroke();
-        jumpWristCtx.textAlign = 'center';
-        jumpWristCtx.textBaseline = 'middle';
-        jumpWristCtx.font = 'bold 26px sans-serif';
-        jumpWristCtx.fillStyle = '#f2ffea';
-        jumpWristCtx.fillText(isNo ? '⬆️ HOPP [B/↑]' : '⬆️ JUMP [B/↑]', jumpWristCanvas.width / 2, 50);
-        jumpWristTexture.needsUpdate = true;
-      }
-
-      if (crouchWristCtx) {
-        const crouched = isPlayerCrouchingNow();
-        crouchWristCtx.clearRect(0, 0, crouchWristCanvas.width, crouchWristCanvas.height);
-        drawRoundedRect(crouchWristCtx, 6, 6, crouchWristCanvas.width - 12, 84, 18);
-        crouchWristCtx.fillStyle = crouched ? 'rgba(34, 86, 58, 0.98)' : 'rgba(58, 38, 20, 0.96)';
-        crouchWristCtx.fill();
-        crouchWristCtx.lineWidth = 5;
-        crouchWristCtx.strokeStyle = crouched ? '#7cf5a4' : '#e5b25d';
-        crouchWristCtx.stroke();
-        crouchWristCtx.textAlign = 'center';
-        crouchWristCtx.textBaseline = 'middle';
-        crouchWristCtx.font = 'bold 26px sans-serif';
-        crouchWristCtx.fillStyle = '#fff8e6';
-        crouchWristCtx.fillText(
-          crouched ? (isNo ? '🟢 DUKKET' : '🟢 DUCKED') : (isNo ? '⬇️ DUKK [↓]' : '⬇️ DUCK [↓]'),
-          crouchWristCanvas.width / 2,
-          50
-        );
-        crouchWristTexture.needsUpdate = true;
       }
 
       if (questWristCtx) {
@@ -2107,8 +2027,8 @@ const {
         wristCtx.fillStyle = '#dec59b';
         wristCtx.fillText(
           currentLang === 'no'
-            ? 'Høyre stikke: ↑ Hopp • ↓ Dukk • Grip = Plukk opp våpen'
-            : 'Right stick: ↑ Jump • ↓ Duck • Grip = Grab world weapons',
+            ? 'Venstre Y = Hopp • Venstre X = Kryp • Grip = Ta våpen'
+            : 'Left Y = Jump • Left X = Crouch • Grip = Grab weapons',
           34,
           418
         );
