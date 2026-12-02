@@ -1181,11 +1181,6 @@
         }
       }
 
-      // 4b. Plukk opp og bruk våpen som står rundt på våpenstativer i spillet (innenfor 5,4 m)
-      if (typeof tryRayWorldWeaponPickup === 'function' && tryRayWorldWeaponPickup(uiRaycaster, 5.4)) {
-        return true;
-      }
-
       // 5. Klikk / pek på WoW Quest-Giver NPC-er i verden (gyllen ! og ? + 3D VR oppdragsrull)
       if (mmoSystem && mmoSystem.tryRayNpcInteraction(uiRaycaster)) {
         return true;
@@ -1322,62 +1317,46 @@
       return false;
     }
 
+    function hitCloseWristBtn(btnMesh, maxDist = 0.48) {
+      if (!btnMesh) return false;
+      const hits = uiRaycaster.intersectObject(btnMesh, false);
+      return hits.length > 0 && hits[0].distance <= maxDist;
+    }
+
     function tryVRRightTriggerUI(controller) {
       setRayFromVRController(controller);
 
-      // 1. Sjekk klikk på spiseknapp, språkknapp, våpenknapp eller hesteknapp på venstre håndledd
+      // 1. Sjekk KUN håndleddsknappene dersom høyre kontroller faktisk peker kloss på venstre håndledd (<= 0.48 m)!
       leftWristRig.updateMatrixWorld(true);
-      if (uiRaycaster.intersectObject(langWristButton, false).length > 0) {
+      if (hitCloseWristBtn(langWristButton)) {
         toggleLanguage();
         playQuestSelectSound();
         return true;
       }
-      if (uiRaycaster.intersectObject(eatWristButton, false).length > 0) {
+      if (hitCloseWristBtn(eatWristButton)) {
         tryEatFood();
         return true;
       }
-      if (uiRaycaster.intersectObject(weaponWristButton, false).length > 0) {
+      if (hitCloseWristBtn(weaponWristButton)) {
         cycleUnlockedWeapon(1);
         return true;
       }
-      if (typeof questWristButton !== 'undefined' && uiRaycaster.intersectObject(questWristButton, false).length > 0) {
+      if (typeof questWristButton !== 'undefined' && hitCloseWristBtn(questWristButton)) {
         acceptOrCycleBoardQuest();
         return true;
       }
-      if (uiRaycaster.intersectObject(horseWristButton, false).length > 0) {
+      if (hitCloseWristBtn(horseWristButton)) {
         if (isRidingHorse) toggleHorseMount();
         else if (callHorseHook) callHorseHook();
         return true;
       }
-      if (typeof jumpWristButton !== 'undefined' && uiRaycaster.intersectObject(jumpWristButton, false).length > 0) {
-        triggerPlayerJump();
-        playQuestSelectSound();
-        return true;
-      }
-      if (typeof crouchWristButton !== 'undefined' && uiRaycaster.intersectObject(crouchWristButton, false).length > 0) {
-        togglePlayerCrouch();
-        playQuestSelectSound();
-        return true;
-      }
-      // Stå/Sitt-kalibrering (+45 cm) – egen knapp nederst på håndleddet
-      if (typeof heightWristButton !== 'undefined' && uiRaycaster.intersectObject(heightWristButton, false).length > 0) {
+      if (typeof heightWristButton !== 'undefined' && hitCloseWristBtn(heightWristButton)) {
         toggleEyeHeightMode();
         playQuestSelectSound();
         return true;
       }
-      // I VR: klikk direkte på selve wristBoard for å starte eller bytte oppdrag med én gang!
-      if (uiRaycaster.intersectObject(wristBoard, false).length > 0) {
-        acceptOrCycleBoardQuest();
-        return true;
-      }
 
-      // 1b. Sjekk om høyre VR-hånd er kloss ved et verdensvåpen (< 0.95 m) når trigger trykkes
-      controller.getWorldPosition(worldWeaponTmpPos);
-      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(worldWeaponTmpPos, 0.95)) {
-        return true;
-      }
-
-      // 2. Sjekk klikk på våpenstativer, skredder, våpensmed, Sheriff, oppdragstavle, Safe House-dør eller språkskilt
+      // 2. Sjekk kun direkte klikk på 3D-butikkknapper / oppdragstavle / NPC oppdragsrull (aldri våpenstativer på skyte-triggeren!)
       return tryRayBoardInteractions();
     }
 
@@ -2142,8 +2121,11 @@
       tryEatFood();
     });
     bindTapActionButton(btnTouchUseEl, () => {
+      uiPointerNDC.set(0, 0);
+      uiRaycaster.setFromCamera(uiPointerNDC, camera);
+      if (typeof tryRayWorldWeaponPickup === 'function' && tryRayWorldWeaponPickup(uiRaycaster, 5.4)) return;
+      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(playerHeadPosition, 2.5)) return;
       if (tryPCShopInteraction(window.innerWidth * 0.5, window.innerHeight * 0.5)) return;
-      if (typeof tryProximityWorldWeaponPickup === 'function' && tryProximityWorldWeaponPickup(playerHeadPosition, 2.35)) return;
       tryKeyFSafeHouseDoor();
     });
     bindTapActionButton(btnTouchJumpEl, () => {
@@ -2169,9 +2151,8 @@
         if (btnTouchFireEl.setPointerCapture) {
           try { btnTouchFireEl.setPointerCapture(e.pointerId); } catch (_) {}
         }
-        if (!tryPCShopInteraction(window.innerWidth * 0.5, window.innerHeight * 0.5)) {
-          shoot();
-        }
+        // Rød SKYT-knapp skal 100 % ALLTID skyte med én gang uten å blokkeres av UI/rekvisitter!
+        shoot();
       });
 
       btnTouchFireEl.addEventListener('pointermove', (e) => {
@@ -2212,7 +2193,8 @@
         target.closest('#store-modal') ||
         target.closest('#wow-quest-tracker') ||
         target.closest('#wow-party-panel') ||
-        target.closest('#touch-actions')
+        target.closest('#touch-actions') ||
+        target.closest('#touch-left-stance')
       );
     }
 
@@ -2248,6 +2230,9 @@
       // 1. PC med mus: aktiver ekte 360° FPS Pointer Lock + klikk/hold for å skyte / samhandle med butikkskilt
       if (!isTouch) {
         if (e.button !== 0) return;
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          try { document.activeElement.blur(); } catch (_) {}
+        }
         if (document.pointerLockElement === renderer.domElement) {
           if (!tryPCShopInteraction(window.innerWidth * 0.5, window.innerHeight * 0.5)) {
             shoot();
@@ -2386,7 +2371,23 @@
     });
 
     function updateContinuousTrigger() {
-      if (renderer.xr.isPresenting) return;
+      if (renderer.xr.isPresenting) {
+        ensureVRHandsBound();
+        const gpR = getHandGamepad('right') || (vrHands.right && vrHands.right.userData.gamepad) || null;
+        const trigPressed = !!(gpR && gpR.buttons && gpR.buttons[0] && (gpR.buttons[0].pressed || gpR.buttons[0].value > 0.65));
+        if (trigPressed) {
+          if (!vrTriggerPrev) {
+            vrTriggerPrev = true;
+            if (vrHands.right && tryVRRightTriggerUI(vrHands.right)) return;
+            shoot();
+          } else if (shotCooldownTimer <= 0 && activeWeaponId === 'hellfire') {
+            shoot();
+          }
+        } else {
+          vrTriggerPrev = false;
+        }
+        return;
+      }
       if ((isHoldingFireButton || isHoldingMouseFire) && shotCooldownTimer <= 0) {
         shoot();
       }

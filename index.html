@@ -1167,6 +1167,23 @@
       border-radius: 999px;
       padding: 0 clamp(6px, 2vw, 12px);
     }
+    #touch-left-stance {
+      position: fixed;
+      left: max(16px, calc(env(safe-area-inset-left) + 12px));
+      bottom: max(154px, calc(env(safe-area-inset-bottom) + 148px));
+      display: flex;
+      gap: 7px;
+      z-index: 26;
+      pointer-events: none;
+    }
+    body.in-vr #touch-left-stance {
+      display: none !important;
+    }
+    @media (max-height: 460px) {
+      #touch-left-stance {
+        bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+      }
+    }
     body.touch-ui .touch-act-btn.active {
       background: linear-gradient(180deg, #2d6e42 0%, #1d4a2b 100%);
       border-color: #8af7a4;
@@ -1221,26 +1238,26 @@
       "imports": {
         "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
         "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-        "./js/i18n.js": "./js/i18n.js?v=20261201vrfix1",
-        "./js/textures.js": "./js/textures.js?v=20261201vrfix1",
-        "./js/glb-utils.js": "./js/glb-utils.js?v=20261201vrfix1",
-        "./js/creatures.js": "./js/creatures.js?v=20261201vrfix1",
-        "./js/world.js": "./js/world.js?v=20261201vrfix1",
-        "./js/buildings.js": "./js/buildings.js?v=20261201vrfix1",
-        "./js/audio.js": "./js/audio.js?v=20261201vrfix1",
-        "./js/revolver-fx.js": "./js/revolver-fx.js?v=20261201vrfix1",
-        "./js/entities.js": "./js/entities.js?v=20261201vrfix1",
-        "./js/i18n-wow.js": "./js/i18n-wow.js?v=20261201vrfix1",
-        "./js/world-outer.js": "./js/world-outer.js?v=20261201vrfix1",
-        "./js/world-botany.js": "./js/world-botany.js?v=20261201vrfix1",
-        "./js/mmo-coop.js": "./js/mmo-coop.js?v=20261201vrfix1",
-        "./js/shop-and-camera.js": "./js/shop-and-camera.js?v=20261201vrfix1",
-        "./js/frontier-expansion.js": "./js/frontier-expansion.js?v=20261201vrfix1",
-        "./js/magic-graphics.js": "./js/magic-graphics.js?v=20261201vrfix1",
-        "./js/perf-optimizer.js": "./js/perf-optimizer.js?v=20261201vrfix1",
-        "./js/visual-audit.js": "./js/visual-audit.js?v=20261201vrfix1",
-        "./js/world-director.js": "./js/world-director.js?v=20261201vrfix1",
-        "./js/mobile-hud.js": "./js/mobile-hud.js?v=20261201vrfix1"
+        "./js/i18n.js": "./js/i18n.js?v=20261202firefix1",
+        "./js/textures.js": "./js/textures.js?v=20261202firefix1",
+        "./js/glb-utils.js": "./js/glb-utils.js?v=20261202firefix1",
+        "./js/creatures.js": "./js/creatures.js?v=20261202firefix1",
+        "./js/world.js": "./js/world.js?v=20261202firefix1",
+        "./js/buildings.js": "./js/buildings.js?v=20261202firefix1",
+        "./js/audio.js": "./js/audio.js?v=20261202firefix1",
+        "./js/revolver-fx.js": "./js/revolver-fx.js?v=20261202firefix1",
+        "./js/entities.js": "./js/entities.js?v=20261202firefix1",
+        "./js/i18n-wow.js": "./js/i18n-wow.js?v=20261202firefix1",
+        "./js/world-outer.js": "./js/world-outer.js?v=20261202firefix1",
+        "./js/world-botany.js": "./js/world-botany.js?v=20261202firefix1",
+        "./js/mmo-coop.js": "./js/mmo-coop.js?v=20261202firefix1",
+        "./js/shop-and-camera.js": "./js/shop-and-camera.js?v=20261202firefix1",
+        "./js/frontier-expansion.js": "./js/frontier-expansion.js?v=20261202firefix1",
+        "./js/magic-graphics.js": "./js/magic-graphics.js?v=20261202firefix1",
+        "./js/perf-optimizer.js": "./js/perf-optimizer.js?v=20261202firefix1",
+        "./js/visual-audit.js": "./js/visual-audit.js?v=20261202firefix1",
+        "./js/world-director.js": "./js/world-director.js?v=20261202firefix1",
+        "./js/mobile-hud.js": "./js/mobile-hud.js?v=20261202firefix1"
       }
     }
   </script>
@@ -1459,16 +1476,18 @@
   </div>
 
   <div id="touch-controls" aria-label="Touch Controls">
+    <div id="touch-left-stance">
+      <button id="btn-touch-jump" class="touch-act-btn" type="button">⬆️ JUMP</button>
+      <button id="btn-touch-crouch" class="touch-act-btn" type="button">⬇️ CROUCH</button>
+    </div>
     <div id="touch-joy-ring">
       <div id="touch-joy-knob"></div>
     </div>
     <div id="touch-actions">
       <button id="btn-touch-weapon" class="touch-act-btn" type="button">WEAPON</button>
-      <button id="btn-touch-jump" class="touch-act-btn" type="button">⬆️ JUMP</button>
-      <button id="btn-touch-crouch" class="touch-act-btn" type="button">⬇️ DUCK</button>
-      <button id="btn-touch-horse" class="touch-act-btn" type="button">HORSE</button>
       <button id="btn-touch-skill" class="touch-act-btn" type="button">🤠 SKILL</button>
-      <button id="btn-touch-campfire" class="touch-act-btn" type="button">🔥 FIRE</button>
+      <button id="btn-touch-horse" class="touch-act-btn" type="button">HORSE</button>
+      <button id="btn-touch-campfire" class="touch-act-btn" type="button">🔥 CAMP</button>
       <button id="btn-touch-eat" class="touch-act-btn" type="button">EAT +35</button>
       <button id="btn-touch-use" class="touch-act-btn" type="button">DOOR / USE</button>
       <button id="btn-touch-fire" class="touch-act-btn" type="button">FIRE</button>
@@ -1556,9 +1575,9 @@
       document.body.appendChild(s);
     });
 
-    await loadClassicScript('./js/app-part1.js?v=20261201vrfix1');
-    await loadClassicScript('./js/app-part2.js?v=20261201vrfix1');
-    await loadClassicScript('./js/app-part3.js?v=20261201vrfix1');
+    await loadClassicScript('./js/app-part1.js?v=20261202firefix1');
+    await loadClassicScript('./js/app-part2.js?v=20261202firefix1');
+    await loadClassicScript('./js/app-part3.js?v=20261202firefix1');
     initMobileHud();
   </script>
 </body>

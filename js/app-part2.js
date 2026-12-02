@@ -1105,8 +1105,8 @@
       const labelSprite = createRackSignSprite(
         titleEn,
         titleNo,
-        'VR: Grip/Trigger • PC: [E]/Click • Touch: USE',
-        'VR: Grip/Trigger • PC: [E]/Klikk • Touch: BRUK'
+        'VR: Side-Grip • PC: [E]/[F] • Touch: USE',
+        'VR: Side-Grip • PC: [E]/[F] • Touch: BRUK'
       );
       labelSprite.position.set(0, 1.52, 0);
       rack.add(labelSprite);
@@ -1301,6 +1301,14 @@
     }
 
     function attachWeaponsToVRHand(controller) {
+      // Skjul eventuelle våpen som lå på den andre kontrolleren slik at kun ekte høyre hånd har våpenet
+      controllers.forEach((other) => {
+        if (other !== controller && other.userData && other.userData.weapons) {
+          WEAPON_ORDER.forEach((wId) => {
+            if (other.userData.weapons[wId]) other.userData.weapons[wId].visible = false;
+          });
+        }
+      });
       if (!controller.userData.weapons) {
         const map = Object.create(null);
         WEAPON_ORDER.forEach((wId) => {
@@ -1372,12 +1380,39 @@
       }
     }
 
+    let vrTriggerPrev = false;
+
+    function ensureVRHandsBound() {
+      if (!renderer.xr.isPresenting) return;
+      if (vrHands.right && vrActiveWeapon) return;
+      const session = renderer.xr.getSession();
+      if (session && session.inputSources && session.inputSources.length > 0) {
+        let idx = 0;
+        for (const src of session.inputSources) {
+          const ctrl = controllers[idx];
+          if (src.handedness === 'right' && ctrl) {
+            vrHands.right = ctrl;
+            ctrl.userData.gamepad = src.gamepad || null;
+            attachWeaponsToVRHand(ctrl);
+          } else if (src.handedness === 'left' && ctrl) {
+            vrHands.left = ctrl;
+            ctrl.userData.gamepad = src.gamepad || null;
+            ctrl.add(leftWristRig);
+          }
+          idx++;
+        }
+      }
+    }
+
     controllers.forEach((controller) => {
       controller.addEventListener('connected', (e) => {
         const data = e.data || {};
         controller.userData.gamepad = data.gamepad || null;
 
-        if (data.handedness === 'left') vrHands.left = controller;
+        if (data.handedness === 'left') {
+          vrHands.left = controller;
+          controller.add(leftWristRig);
+        }
         if (data.handedness === 'right') {
           vrHands.right = controller;
           attachWeaponsToVRHand(controller);
@@ -1395,23 +1430,34 @@
         }
       });
 
-      // Høyre avtrekker = velg 3D-knapp (håndledd/skredder/våpensmed/våpenstativ) eller skyt/kast
+      // Høyre avtrekker (Trigger) = ALLTID SKYT (unntatt kun når du bevisst peker kloss på venstre håndledd eller en butikkknapp!)
       controller.addEventListener('selectstart', (e) => {
         if (!renderer.xr.isPresenting) return;
         const data = e.data || {};
-        if (data.handedness === 'right' || (!data.handedness && controller === vrHands.right)) {
-          if (tryVRRightTriggerUI(controller)) return;
+        if (data.handedness === 'right' && vrHands.right !== controller) {
+          vrHands.right = controller;
+          attachWeaponsToVRHand(controller);
+        }
+        ensureVRHandsBound();
+        const isRight = data.handedness === 'right' || (!data.handedness && controller === vrHands.right) || (!vrHands.right && !data.handedness);
+        if (isRight) {
+          if (!vrActiveWeapon) attachWeaponsToVRHand(controller);
+          if (tryVRRightTriggerUI(controller)) {
+            vrTriggerPrev = true;
+            return;
+          }
+          vrTriggerPrev = true;
           shoot();
         } else {
           tryVRLeftTriggerShopUI(controller);
         }
       });
 
-      // VR Grip / Squeeze-knapp på begge hender = plukk opp våpen som står rundt i verden!
+      // VR Grip / Squeeze-knapp (sideknappen) = plukk opp våpen som står rundt i verden!
       controller.addEventListener('squeezestart', () => {
         if (!renderer.xr.isPresenting) return;
         controller.getWorldPosition(worldWeaponTmpPos);
-        if (tryProximityWorldWeaponPickup(worldWeaponTmpPos, 1.25)) return;
+        if (tryProximityWorldWeaponPickup(worldWeaponTmpPos, 1.35)) return;
         setRayFromVRController(controller);
         if (tryRayWorldWeaponPickup(uiRaycaster, 5.8)) return;
         tryRayBoardInteractions();
@@ -2572,44 +2618,40 @@
     let snapTurnReady = true;
     let vrWeaponBtnPrev = false;
     let vrJumpBtnPrev = false;
-    let vrDuckStickPrev = false;
+    let vrDuckBtnPrev = false;
 
     function updateVRWeaponSwitchButton() {
       if (!renderer.xr.isPresenting) {
         vrWeaponBtnPrev = false;
         vrJumpBtnPrev = false;
-        vrDuckStickPrev = false;
+        vrDuckBtnPrev = false;
+        vrTriggerPrev = false;
         return;
       }
+      ensureVRHandsBound();
       const gpR = getHandGamepad('right') || (vrHands.right && vrHands.right.userData.gamepad) || null;
       const gpL = getHandGamepad('left') || (vrHands.left && vrHands.left.userData.gamepad) || null;
 
-      // A / X (buttons[4]) = bytt våpen
+      // HØYRE kontroller A-knapp (buttons[4]) = bytt våpen (ingen hopp/kryp på høyre skytehånd!)
       const aPressed = !!(gpR && gpR.buttons && gpR.buttons[4] && gpR.buttons[4].pressed);
-      const xPressed = !!(gpL && gpL.buttons && gpL.buttons[4] && gpL.buttons[4].pressed);
-      const nowWeaponPressed = aPressed || xPressed;
-      if (nowWeaponPressed && !vrWeaponBtnPrev) {
+      if (aPressed && !vrWeaponBtnPrev) {
         cycleUnlockedWeapon(1);
       }
-      vrWeaponBtnPrev = nowWeaponPressed;
+      vrWeaponBtnPrev = aPressed;
 
-      // B / Y (buttons[5]) ELLER høyre tommelstikke OPP = HOPP!
-      const bPressed = !!(gpR && gpR.buttons && gpR.buttons[5] && gpR.buttons[5].pressed);
+      // VENSTRE kontroller Y-knapp (buttons[5]) = HOPP!
       const yPressed = !!(gpL && gpL.buttons && gpL.buttons[5] && gpL.buttons[5].pressed);
-      const rStickY = gpR && gpR.axes ? (gpR.axes[3] !== undefined ? gpR.axes[3] : (gpR.axes[1] || 0)) : 0;
-      const stickUp = rStickY < -0.60 && Math.abs(gpR && gpR.axes ? (gpR.axes[2] ?? gpR.axes[0] ?? 0) : 0) < 0.55;
-      const nowJump = bPressed || yPressed || stickUp;
-      if (nowJump && !vrJumpBtnPrev) {
+      if (yPressed && !vrJumpBtnPrev) {
         triggerPlayerJump();
       }
-      vrJumpBtnPrev = nowJump;
+      vrJumpBtnPrev = yPressed;
 
-      // Høyre tommelstikke NED = veksle DUKK (Crouch / Duck) av/på!
-      const stickDown = rStickY > 0.62 && Math.abs(gpR && gpR.axes ? (gpR.axes[2] ?? gpR.axes[0] ?? 0) : 0) < 0.55;
-      if (stickDown && !vrDuckStickPrev) {
+      // VENSTRE kontroller X-knapp (buttons[4]) = KRYP / DUKK av/på!
+      const xPressed = !!(gpL && gpL.buttons && gpL.buttons[4] && gpL.buttons[4].pressed);
+      if (xPressed && !vrDuckBtnPrev) {
         togglePlayerCrouch();
       }
-      vrDuckStickPrev = stickDown;
+      vrDuckBtnPrev = xPressed;
     }
 
     const moveForward = new THREE.Vector3();
@@ -2786,42 +2828,40 @@
           playShopDenySound();
         }
       }
-      if (e.code === 'Space' && !renderer.xr.isPresenting) {
+      // PC: Left Shift = Hopp, C = Kryp/Dukk av/på (helt konfliktfrie fra mus/skyting og nettlesersnarveier!)
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !renderer.xr.isPresenting) {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-        e.preventDefault();
         if (!e.repeat) triggerPlayerJump();
       }
-      if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !renderer.xr.isPresenting) {
-        pcHoldCrouch = true;
-        syncCrouchButtonsUI();
-      }
-      if ((e.code === 'KeyZ' || keyLower === 'z') && !e.repeat && !renderer.xr.isPresenting) {
+      if ((e.code === 'KeyC' || keyLower === 'c') && !e.repeat && !renderer.xr.isPresenting) {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         togglePlayerCrouch();
       }
       if ((e.code === 'KeyQ' || keyLower === 'q') && !e.repeat && !renderer.xr.isPresenting) {
         cycleUnlockedWeapon(1);
       }
-      if ((e.code === 'KeyE' || e.code === 'KeyH' || keyLower === 'e' || keyLower === 'h') && !e.repeat && !renderer.xr.isPresenting) {
+      if ((e.code === 'KeyE' || keyLower === 'e') && !e.repeat && !renderer.xr.isPresenting) {
         uiPointerNDC.set(0, 0);
         uiRaycaster.setFromCamera(uiPointerNDC, camera);
-        if (e.code === 'KeyE' && (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.0))) {
+        if (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.2)) {
           return;
         }
         tryEatFood();
       }
+      if ((e.code === 'KeyH' || keyLower === 'h') && !e.repeat && !renderer.xr.isPresenting) {
+        if (callHorseHook) callHorseHook();
+      }
       if ((e.code === 'KeyF' || keyLower === 'f') && !e.repeat && !renderer.xr.isPresenting) {
         uiPointerNDC.set(0, 0);
         uiRaycaster.setFromCamera(uiPointerNDC, camera);
-        if (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.0)) {
+        if (tryRayWorldWeaponPickup(uiRaycaster, 5.2) || tryProximityWorldWeaponPickup(playerHeadPosition, 2.2)) {
           return;
         }
         tryKeyFSafeHouseDoor();
       }
-      if ((e.code === 'KeyC' || keyLower === 'c') && !e.repeat && !renderer.xr.isPresenting) {
-        if (callHorseHook) callHorseHook();
-      }
       if ((e.code === 'KeyR' || keyLower === 'r') && !e.repeat && !renderer.xr.isPresenting) {
-        if (toggleHorseMountHook) toggleHorseMountHook();
+        if (toggleHorseMountHook && toggleHorseMountHook()) return;
+        if (callHorseHook) callHorseHook();
       }
       if ((e.code === 'KeyY' || keyLower === 'y') && !e.repeat && !renderer.xr.isPresenting) {
         if (typeof toggleEyeHeightMode === 'function') toggleEyeHeightMode();
