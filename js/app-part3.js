@@ -371,13 +371,17 @@
     }
 
     let lastDoorToggleMs = 0;
+    const _doorAudioPos = new THREE.Vector3();
 
     function toggleSafeHouseDoor() {
       const nowMs = performance.now();
       if (nowMs - lastDoorToggleMs < 180) return;
       lastDoorToggleMs = nowMs;
       safeHouseDoorOpen = !safeHouseDoorOpen;
-      playDoorToggleSound(safeHouseDoorOpen);
+      playDoorToggleSound(
+        safeHouseDoorOpen,
+        safeHouseDoorPivot ? safeHouseDoorPivot.getWorldPosition(_doorAudioPos) : safeHouseDoorwayWorld
+      );
     }
 
     function isPlayerNearSafeHouseDoor(maxDist = 7.5) {
@@ -975,7 +979,7 @@
         playerState.maxHealth = Math.min(600, playerState.maxHealth + 10);
         playerState.health = Math.min(playerState.maxHealth, playerState.health + 20);
       } else if (slotDef.key === 'warhound' && lv === 0) {
-        if (playHorseWhistleSound) playHorseWhistleSound();
+        if (playHorseWhistleSound) playHorseWhistleSound(playerRig.position);
       }
       syncHomesteadStoryCounters();
       setHomesteadFeedback('bought', true, 3.4, {
@@ -1076,7 +1080,7 @@
       if (isNearRideableHorse()) {
         isRidingHorse = true;
         clampPlayerRig();
-        if (playHorseWhistleSound) playHorseWhistleSound();
+        if (playHorseWhistleSound) playHorseWhistleSound(horseEntityRef ? horseEntityRef.group.position : playerRig.position);
         updateStatusUI();
         return true;
       }
@@ -1105,7 +1109,7 @@
         }
       }
       toggleCodexModal(false);
-      if (playHorseWhistleSound) playHorseWhistleSound();
+      if (playHorseWhistleSound) playHorseWhistleSound(horseEntityRef ? horseEntityRef.group.position : playerRig.position);
       updateStatusUI();
       return true;
     }
@@ -1505,12 +1509,15 @@
         playCollectSound,
         playGoldPickupSound,
         playBearRoarSound,
+        playMonsterRoarSound,
         playBossVictoryFanfare,
         playBanditShotSound,
         playHorseWhistleSound,
         playHoofbeatSound,
         playBarricadeBlastSound,
-        playRelicPickupSound
+        playRelicPickupSound,
+        playFootstepSound,
+        playJumpLandSound
       },
       practiceBottles,
       safeHouseCenterWorld,
@@ -1782,6 +1789,7 @@
         playCollectSound,
         playGoldPickupSound,
         playFleshHitSound,
+        playMonsterRoarSound,
         playUpgradeSound,
         playShopDenySound,
         playBanditShotSound
@@ -2922,6 +2930,34 @@
     let perfFrameCounter = 0;
     let perfWindowStart = 0;
     let perfWindowFrames = 0;
+    let footstepAudioTimer = 0.22;
+    let prevFrameAirborne = false;
+    const _ambienceAudioCtx = {
+      cameraMatrixElements: null,
+      playerX: 0,
+      playerY: 0,
+      playerZ: 0,
+      isIndoors: false,
+      inCombat: false
+    };
+
+    function getPlayerFootSurface(x, y, z) {
+      const onWoodenBridge = Math.abs(x) <= 2.05 && z >= -84.0 && z <= -72.0;
+      const onTrainOrRamp =
+        (x >= 12.15 && x <= 15.05 && z >= 70.2 && z <= 73.95) ||
+        (x >= 11.15 && x <= 20.55 && z >= 73.75 && z <= 76.25);
+      if (
+        playerHiddenStatus ||
+        onWoodenBridge ||
+        onTrainOrRamp ||
+        (y > getTerrainHeight(x, z) + 0.32 && playerJumpOffset <= 0.05)
+      ) {
+        return 'wood';
+      }
+      if (y < -1.5) return 'stone';
+      if (z < -420) return 'snow';
+      return 'dirt';
+    }
 
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -2939,8 +2975,33 @@
       // Dag/natt-syklus, flakkende lykter/leirbål, svevende støvkorn/glør/tumbleweeds, helse og skadetimere
       updateDayNight(dt);
       updateFlickeringLights(worldTime);
-      updateBackgroundAmbience(dt);
       updatePlayerStatus(dt);
+
+      if (renderer.xr.isPresenting && typeof renderer.xr.getCamera === 'function') {
+        const xrCam = renderer.xr.getCamera();
+        if (xrCam && xrCam.matrixWorld && xrCam.matrixWorld.elements) {
+          _ambienceAudioCtx.cameraMatrixElements = xrCam.matrixWorld.elements;
+        } else {
+          camera.updateMatrixWorld();
+          _ambienceAudioCtx.cameraMatrixElements = camera.matrixWorld.elements;
+        }
+      } else {
+        camera.updateMatrixWorld();
+        _ambienceAudioCtx.cameraMatrixElements = camera.matrixWorld.elements;
+      }
+      _ambienceAudioCtx.playerX = playerRig.position.x;
+      _ambienceAudioCtx.playerY = playerRig.position.y;
+      _ambienceAudioCtx.playerZ = playerRig.position.z;
+      _ambienceAudioCtx.isIndoors = Boolean(playerHiddenStatus);
+      _ambienceAudioCtx.inCombat = Boolean(
+        shotCooldownTimer > 0 ||
+        gunshotAlertTimer > 0 ||
+        playerInvulnerableTimer > 0 ||
+        damageVignetteTimer > 0 ||
+        (bossEnemy && bossEnemy.alive && bossEnemy.group.visible && playerRig.position.distanceToSquared(bossEnemy.group.position) < 42 * 42) ||
+        (wendigoBossEnemy && wendigoBossEnemy.alive && wendigoBossEnemy.group.visible && playerRig.position.distanceToSquared(wendigoBossEnemy.group.position) < 42 * 42)
+      );
+      updateBackgroundAmbience(dt, _ambienceAudioCtx);
 
       // Tidsbegrenset statusmelding på skredder-, våpensmed- og oppdragstavlen + NPC- og Safe House-døranimasjon
       if (tailorStatusTimer > 0) {
@@ -3068,12 +3129,32 @@
       }
 
       // Hopp, dukk, bevegelse, sikte, avtrekker, våpenstativer og våpenbytte på tvers av VR, Telefon, Pad og PC
+      if (!prevFrameAirborne && (playerJumpOffset > 0.001 || playerJumpVel > 0.5)) {
+        playFootstepSound(getPlayerFootSurface(playerRig.position.x, playerRig.position.y, playerRig.position.z));
+      }
+      const wasAirborneBeforeStep = prevFrameAirborne || playerJumpOffset > 0.001 || playerJumpVel !== 0;
+      const preLandJumpVel = playerJumpVel;
       updateJumpAndCrouch(dt);
+      const isAirborneAfterStep = playerJumpOffset > 0.001 || playerJumpVel !== 0;
+      if (wasAirborneBeforeStep && !isAirborneAfterStep && preLandJumpVel < -0.1) {
+        playJumpLandSound(getPlayerFootSurface(playerRig.position.x, playerRig.position.y, playerRig.position.z));
+      }
+      prevFrameAirborne = isAirborneAfterStep;
       updateVRWeaponSwitchButton();
       updateVRMovement(dt);
       updatePCMovement(dt);
       updateSnapTurn(dt);
       clampPlayerRig();
+      if (!isRidingHorse && playerJumpOffset <= 0.02 && currentMoveSpeed > 0.45) {
+        const speedFactor = THREE.MathUtils.clamp(currentMoveSpeed / 6.8, 0.72, 1.45);
+        footstepAudioTimer -= dt * speedFactor * (isPlayerCrouchingNow() ? 0.72 : 1.0);
+        if (footstepAudioTimer <= 0) {
+          footstepAudioTimer = 0.44;
+          playFootstepSound(getPlayerFootSurface(playerRig.position.x, playerRig.position.y, playerRig.position.z));
+        }
+      } else {
+        footstepAudioTimer = Math.min(footstepAudioTimer, 0.14);
+      }
       updateContinuousTrigger();
       if (typeof updateWorldWeaponPickups === 'function') {
         updateWorldWeaponPickups(dt, worldTime);
