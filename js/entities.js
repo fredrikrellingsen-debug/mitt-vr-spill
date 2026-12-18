@@ -95,6 +95,7 @@ export function initWorldEntities(ctx) {
     playCollectSound,
     playGoldPickupSound,
     playBearRoarSound,
+    playMonsterRoarSound = audio.playBearRoarSound,
     playBossVictoryFanfare,
     playBanditShotSound,
     playHorseWhistleSound,
@@ -975,7 +976,7 @@ export function initWorldEntities(ctx) {
       }
       resolveWallCollisions(horseEntity.targetPos, 0.75, true);
       horseEntity.calling = true;
-      if (playHorseWhistleSound) playHorseWhistleSound();
+      if (playHorseWhistleSound) playHorseWhistleSound(horseEntity.group.position);
     }
 
     // --- Sluttboss: Lord Malakor ved Boot Hill Ruined Chapel (-113, z = -1.5) ---
@@ -1061,7 +1062,7 @@ export function initWorldEntities(ctx) {
       storyState.wendigoBossActive = true;
       syncWendigoBossHealthBarUI();
       updateStatusUI();
-      playBearRoarSound();
+      playMonsterRoarSound(wendigoBossEnemy.group.position);
     }
 
     const summonWendigoFromObelisk = () => {
@@ -1134,7 +1135,7 @@ export function initWorldEntities(ctx) {
       storyState.bossActive = true;
       syncBossHealthBarUI();
       updateStatusUI();
-      playBearRoarSound();
+      playMonsterRoarSound(bossEnemy.group.position);
     }
 
     const summonBossFromAltar = () => {
@@ -1364,7 +1365,7 @@ export function initWorldEntities(ctx) {
       if (!deer.alive) return;
       const dmg = rawOverride > 0 ? rawOverride : computeShotBaseDamage(bulletInfo);
       deer.hp -= dmg;
-      playFleshHitSound();
+      playFleshHitSound(deer.group.position);
 
       if (deer.hp > 0) {
         deer.state = 'flee';
@@ -1407,7 +1408,7 @@ export function initWorldEntities(ctx) {
       if (!wolf.alive) return;
       const dmg = rawOverride > 0 ? rawOverride : computeShotBaseDamage(bulletInfo);
       wolf.hp -= dmg;
-      playFleshHitSound();
+      playFleshHitSound(wolf.group.position);
 
       if (wolf.hp > 0) {
         wolf.state = 'chase';
@@ -1459,7 +1460,7 @@ export function initWorldEntities(ctx) {
       if (!bear.alive) return;
       const dmg = rawOverride > 0 ? rawOverride : computeShotBaseDamage(bulletInfo);
       bear.hp = Math.max(0, bear.hp - dmg);
-      playFleshHitSound();
+      playFleshHitSound(bear.group.position);
       if (bear.group.userData.updateBossHealthBar) {
         bear.group.userData.updateBossHealthBar(bear.hp, bear.maxHp, L().goliathBarTitle || 'OLD GOLIATH');
       }
@@ -1467,7 +1468,7 @@ export function initWorldEntities(ctx) {
       if (bear.hp > 0) {
         if (!bear.roared) {
           bear.roared = true;
-          playBearRoarSound();
+          playBearRoarSound(bear.group.position);
         }
         bear.state = 'chase';
         bear.attackCooldown = Math.min(bear.attackCooldown, 0.5);
@@ -1527,7 +1528,7 @@ export function initWorldEntities(ctx) {
       if (!bandit.alive) return;
       const dmg = rawOverride > 0 ? rawOverride : computeShotBaseDamage(bulletInfo);
       bandit.hp = Math.max(0, bandit.hp - dmg);
-      playFleshHitSound();
+      playFleshHitSound(bandit.group.position);
       if (bandit.group.userData.updateBossHealthBar) {
         bandit.group.userData.updateBossHealthBar(bandit.hp, bandit.maxHp, getBanditBossTitle(bandit));
       }
@@ -1727,7 +1728,7 @@ export function initWorldEntities(ctx) {
         enemy.igniteTimer = 3.2;
         enemy.igniteTick = 0.25;
       }
-      playFleshHitSound();
+      playFleshHitSound(enemy.group.position);
 
       if (enemy.hp > 0) return;
       killNightEnemy(enemy);
@@ -1776,7 +1777,7 @@ export function initWorldEntities(ctx) {
         wendigoBossEnemy.igniteTimer = 3.2;
         wendigoBossEnemy.igniteTick = 0.4;
       }
-      playFleshHitSound();
+      playFleshHitSound(wendigoBossEnemy.group.position);
       syncWendigoBossHealthBarUI();
       updateStatusUI();
 
@@ -1815,7 +1816,7 @@ export function initWorldEntities(ctx) {
         totem.respawnTimer = 85;
         spawnImpact(totem.worldPos, 0xff4510, 1.5);
         spawnSparkBurst(totem.worldPos, 18, 0xffaa38, 1.45);
-        if (playBarricadeBlastSound) playBarricadeBlastSound();
+        if (playBarricadeBlastSound) playBarricadeBlastSound(totem.worldPos);
         storyState.brimstoneTotemsShattered = (storyState.brimstoneTotemsShattered || 0) + 1;
         playerState.gold += scaleGoldReward(22);
         recordQuestKill(['brimstone_totem']);
@@ -1834,7 +1835,7 @@ export function initWorldEntities(ctx) {
         bossEnemy.igniteTimer = 3.2;
         bossEnemy.igniteTick = 0.35;
       }
-      playFleshHitSound();
+      playFleshHitSound(bossEnemy.group.position);
       syncBossHealthBarUI();
       updateStatusUI();
 
@@ -1886,7 +1887,7 @@ export function initWorldEntities(ctx) {
         if (barEntry.colliderRef) barEntry.colliderRef.disabled = true;
         spawnImpact(barEntry.worldPos, 0xff6622, 1.6);
         spawnSparkBurst(barEntry.worldPos, 20, 0xffcc44, 1.5);
-        if (playBarricadeBlastSound) playBarricadeBlastSound();
+        if (playBarricadeBlastSound) playBarricadeBlastSound(barEntry.worldPos);
         storyState.barricadesCleared += 1;
         playerState.gold += 15;
         recordQuestKill(['mine_action']);
@@ -2252,7 +2253,7 @@ export function initWorldEntities(ctx) {
           if (distance < 15) {
             if (bear.state !== 'chase' && !bear.roared) {
               bear.roared = true;
-              playBearRoarSound();
+              playBearRoarSound(bear.group.position);
             }
             bear.state = 'chase';
           } else if (distance > 28) {
@@ -2322,7 +2323,7 @@ export function initWorldEntities(ctx) {
           bossWaveDir.copy(banditShotDir).applyAxisAngle(UP, w * 0.14).normalize();
           spawnEnemyBullet(banditShotOrigin, bossWaveDir, 27, bandit.isBrimstoneMarshal ? 20 : 17);
         }
-        playBanditShotSound();
+        playBanditShotSound(banditShotOrigin);
         return;
       }
       const spread = bandit.isCaptain ? 0.03 : 0.05;
@@ -2334,7 +2335,7 @@ export function initWorldEntities(ctx) {
       const spd = bandit.isBrimstoneRaider ? 30 : (bandit.isCaptain ? 28 : 24);
       const dmg = bandit.isBrimstoneRaider ? 17 : (bandit.isFortDesperado ? 15 : (bandit.isCaptain ? 18 : 14));
       spawnEnemyBullet(banditShotOrigin, banditShotDir, spd, dmg);
-      playBanditShotSound();
+      playBanditShotSound(banditShotOrigin);
     }
 
     function updateBandits(dt) {
@@ -2554,6 +2555,7 @@ export function initWorldEntities(ctx) {
                 enemy.attackCooldown = 1.25;
                 enemy.attackAnimTimer = 0.45;
                 damagePlayer(20);
+                playMonsterRoarSound(enemy.group.position);
                 nightAttackImpactPosition.copy(playerChestPosition);
                 spawnImpact(nightAttackImpactPosition, 0x64c8ff, 0.20);
               }
@@ -2653,6 +2655,7 @@ export function initWorldEntities(ctx) {
               enemy.attackCooldown = 1.2;
               enemy.attackAnimTimer = 0.45;
               damagePlayer(20);
+              playMonsterRoarSound(enemy.group.position);
 
               nightAttackImpactPosition.copy(playerChestPosition);
               spawnImpact(nightAttackImpactPosition, 0xff2a2a, 0.18);
@@ -2744,6 +2747,7 @@ export function initWorldEntities(ctx) {
             bossEnemy.attackCooldown = 1.25;
             bossEnemy.attackAnimTimer = 0.5;
             damagePlayer(24);
+            playMonsterRoarSound(bossEnemy.group.position);
             nightAttackImpactPosition.copy(playerChestPosition);
             spawnImpact(nightAttackImpactPosition, 0xff1e38, 0.26);
           }
@@ -2763,7 +2767,7 @@ export function initWorldEntities(ctx) {
             bossWaveDir.copy(bossWaveBaseDir).applyAxisAngle(UP, w * 0.16).normalize();
             spawnEnemyBullet(bossWaveOrigin, bossWaveDir, 22, 16);
           }
-          playBanditShotSound();
+          playBanditShotSound(bossWaveOrigin);
         }
       }
 
@@ -2827,6 +2831,7 @@ export function initWorldEntities(ctx) {
             wendigoBossEnemy.attackCooldown = 1.15;
             wendigoBossEnemy.attackAnimTimer = 0.5;
             damagePlayer(26);
+            playMonsterRoarSound(wendigoBossEnemy.group.position);
             nightAttackImpactPosition.copy(playerChestPosition);
             spawnImpact(nightAttackImpactPosition, 0x38ffa2, 0.28);
           }
@@ -2844,7 +2849,7 @@ export function initWorldEntities(ctx) {
             bossWaveDir.copy(bossWaveBaseDir).applyAxisAngle(UP, w * 0.17).normalize();
             spawnEnemyBullet(bossWaveOrigin, bossWaveDir, 25, 18);
           }
-          playBanditShotSound();
+          playBanditShotSound(bossWaveOrigin);
         }
       }
 
@@ -3283,7 +3288,7 @@ export function initWorldEntities(ctx) {
           horseEntity.hoofTimer -= dt;
           if (horseEntity.hoofTimer <= 0) {
             horseEntity.hoofTimer = 0.28;
-            if (playHoofbeatSound) playHoofbeatSound(true);
+            if (playHoofbeatSound) playHoofbeatSound(true, horseEntity.group.position);
           }
         }
       } else if (horseEntity.calling) {
@@ -3302,7 +3307,7 @@ export function initWorldEntities(ctx) {
           horseEntity.hoofTimer -= dt;
           if (horseEntity.hoofTimer <= 0) {
             horseEntity.hoofTimer = 0.26;
-            if (playHoofbeatSound) playHoofbeatSound(true);
+            if (playHoofbeatSound) playHoofbeatSound(true, horseEntity.group.position);
           }
         } else {
           horseEntity.calling = false;
