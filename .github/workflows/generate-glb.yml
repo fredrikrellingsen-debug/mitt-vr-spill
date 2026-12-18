@@ -18,10 +18,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Pillow for 1K WebXR GLB texture optimization
         run: python3 -m pip install --quiet --upgrade Pillow
-      - name: Fetch missing CC0 HDRIs, PBR textures & external sculpted GLB models
+      - name: Fetch missing CC0 HDRIs, PBR textures, external sculpted GLB models & CC0/VR Audio
         run: |
           if [ -f scripts/fetch_cc0_assets.py ]; then
             python3 -B scripts/fetch_cc0_assets.py
+            python3 -B scripts/fetch_cc0_assets.py --verify-audio
           fi
       - name: Build missing or legacy procedural GLBs (external .glb files are never overwritten)
         run: |
@@ -32,9 +33,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/env/*.hdr assets/textures/*.jpg assets/*.glb assets/external-models.json || true
+          git add assets/env/*.hdr assets/textures/*.jpg assets/*.glb assets/audio/*.wav assets/audio/*.ogg assets/external-models.json || true
           if ! git diff --cached --quiet; then
-            git commit -m "Sync sculpted PBR animals, humans, monsters, trees & grass"
+            git commit -m "Sync CC0/VR audio, sculpted PBR models, textures & HDRIs"
             git pull --rebase origin main
             git push origin main
           fi

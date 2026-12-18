@@ -1751,7 +1751,7 @@
         sparkAccum: 0
       });
 
-      playDynamiteThrowSound();
+      playDynamiteThrowSound(origin);
       updateStatusUI();
       if (playerState.dynamite <= 0 && activeWeaponId === 'dynamite') {
         equipWeapon('revolver', true);
@@ -1761,7 +1761,7 @@
     let applyDynamiteBlastHook = null;
 
     function explodeDynamite(pos) {
-      playExplosionSound();
+      playExplosionSound(pos);
       spawnImpact(pos, 0xff8a2a, 3.2);
       spawnSparkBurst(pos, 18, 0xffb838, 1.85);
       spawnGunsmoke(pos, 8, 3.2);
@@ -2099,6 +2099,8 @@
       return segC.copy(a).addScaledVector(segA, t).distanceTo(p);
     }
 
+    const bottleWorldPos = new THREE.Vector3();
+
     function knockBottle(bottle, direction) {
       const data = bottle.userData;
       data.knocked = true;
@@ -2113,7 +2115,8 @@
       );
 
       playerState.targets += 1;
-      playBottleHit();
+      bottle.getWorldPosition(bottleWorldPos);
+      playBottleHit(bottleWorldPos);
       recordQuestKill(['bottle']);
       updateStatusUI();
 
@@ -2121,8 +2124,6 @@
         targetResetTimer = (activeQuest && activeQuest.targetType === 'bottle') ? 1.15 : 2.6;
       }
     }
-
-    const bottleWorldPos = new THREE.Vector3();
 
     function updateBottles(dt) {
       practiceBottles.forEach((bottle) => {
@@ -2534,7 +2535,7 @@
         if (pointHitsSolidWall(bullet.mesh.position.x, bullet.mesh.position.y, bullet.mesh.position.z)) {
           spawnImpact(bullet.mesh.position, 0xffdf7a, 0.15);
           spawnSparkBurst(bullet.mesh.position, 5, 0xffd85a, 0.9);
-          playRockRicochetSound();
+          playRockRicochetSound(bullet.mesh.position);
           removeBullet(i);
           continue;
         }
@@ -2570,6 +2571,7 @@
       playGoldPickupSound,
       playRockRicochetSound,
       playBearRoarSound,
+      playMonsterRoarSound,
       playBossVictoryFanfare,
       playHoofbeatSound,
       playHorseWhistleSound,
@@ -2588,8 +2590,15 @@
       playQuestFanfare,
       playDoorToggleSound,
       playBanditShotSound,
-      updateBackgroundAmbience
+      playFootstepSound,
+      playJumpLandSound,
+      updateBackgroundAmbience,
+      getAudioEngineStats
     } = initWesternAudio(audioCtx, controllers, () => nightAmount);
+
+    if (typeof window !== 'undefined') {
+      window.__wvrAudioStats = getAudioEngineStats;
+    }
 
     playWeaponSwitchSfxFn = playWeaponSwitchSound;
     playStoryFanfareHook = playQuestFanfare;

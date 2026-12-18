@@ -14,3 +14,4 @@ __pycache__/
 
 # Lokal audit-/målehjelp (CDP-skript, skjermbilder, rå JSON) – ikke en del av spillet
 _audit/
+.antigravity-state/

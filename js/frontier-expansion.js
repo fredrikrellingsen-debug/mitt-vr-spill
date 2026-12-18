@@ -3207,7 +3207,7 @@ export function initFrontierExpansion(ctx) {
     if (!animal || !animal.alive) return;
     const dmg = rawOverride > 0 ? rawOverride : computePlayerHitDamage(bulletInfo, false);
     animal.hp = Math.max(0, animal.hp - dmg);
-    if (audio && audio.playFleshHitSound) audio.playFleshHitSound();
+    if (audio && audio.playFleshHitSound) audio.playFleshHitSound(animal.group.position);
 
     if (animal.hp > 0) {
       if (animal.def.defensiveCharge) {
@@ -3260,7 +3260,7 @@ export function initFrontierExpansion(ctx) {
       monster.igniteTimer = 2.8;
       monster.igniteTick = 0.45;
     }
-    if (audio && audio.playFleshHitSound) audio.playFleshHitSound();
+    if (audio && audio.playFleshHitSound) audio.playFleshHitSound(monster.group.position);
 
     const isNo = getLang() === 'no';
     const mName = isNo ? monster.def.noName : monster.def.enName;
@@ -3730,6 +3730,7 @@ export function initFrontierExpansion(ctx) {
             if (mo.attackCooldown <= 0) {
               mo.attackCooldown = 1.25;
               damagePlayer(mo.def.meleeDmg);
+              if (audio && audio.playMonsterRoarSound) audio.playMonsterRoarSound(mo.group.position);
               if (spawnImpact) spawnImpact(playerChestPosition, mo.def.impactColor, 0.24);
             }
           }
@@ -3744,7 +3745,7 @@ export function initFrontierExpansion(ctx) {
             updatePlayerBodyPoints();
             const projSpd = mo.def.projStyle === 'bullet' ? 32 : 19;
             spawnMonsterProjectile(tmpVecA, playerChestPosition, projSpd, mo.def.rangedDmg, mo.def.projStyle);
-            if (audio && audio.playBanditShotSound) audio.playBanditShotSound();
+            if (audio && audio.playBanditShotSound) audio.playBanditShotSound(tmpVecA);
           }
         }
       } else {

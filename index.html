@@ -14,6 +14,7 @@
       overflow: hidden;
       background: #8ec5e8;
       font-family: Georgia, 'Times New Roman', serif;
+      font-size: 16px;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -1232,6 +1233,15 @@
     @media (max-width: 1024px) {
       #pc-hint { display: none !important; }
     }
+    button:focus-visible,
+    [role="button"]:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid #ffe074 !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(255, 224, 116, 0.38) !important;
+    }
   </style>
   <script type="importmap">
     {
@@ -1244,15 +1254,15 @@
         "./js/creatures.js": "./js/creatures.js?v=20261202firefix1",
         "./js/world.js": "./js/world.js?v=20261202firefix1",
         "./js/buildings.js": "./js/buildings.js?v=20261202firefix1",
-        "./js/audio.js": "./js/audio.js?v=20261202firefix1",
+        "./js/audio.js": "./js/audio.js?v=20261218audio1",
         "./js/revolver-fx.js": "./js/revolver-fx.js?v=20261202firefix1",
-        "./js/entities.js": "./js/entities.js?v=20261202firefix1",
+        "./js/entities.js": "./js/entities.js?v=20261218audio1",
         "./js/i18n-wow.js": "./js/i18n-wow.js?v=20261202firefix1",
         "./js/world-outer.js": "./js/world-outer.js?v=20261202firefix1",
         "./js/world-botany.js": "./js/world-botany.js?v=20261202firefix1",
         "./js/mmo-coop.js": "./js/mmo-coop.js?v=20261202firefix1",
         "./js/shop-and-camera.js": "./js/shop-and-camera.js?v=20261202firefix1",
-        "./js/frontier-expansion.js": "./js/frontier-expansion.js?v=20261202firefix1",
+        "./js/frontier-expansion.js": "./js/frontier-expansion.js?v=20261218audio1",
         "./js/magic-graphics.js": "./js/magic-graphics.js?v=20261202firefix1",
         "./js/perf-optimizer.js": "./js/perf-optimizer.js?v=20261202firefix1",
         "./js/visual-audit.js": "./js/visual-audit.js?v=20261202firefix1",
@@ -1575,9 +1585,9 @@
       document.body.appendChild(s);
     });
 
-    await loadClassicScript('./js/app-part1.js?v=20261202firefix1');
-    await loadClassicScript('./js/app-part2.js?v=20261202firefix1');
-    await loadClassicScript('./js/app-part3.js?v=20261202firefix1');
+    await loadClassicScript('./js/app-part1.js?v=20261218audio1');
+    await loadClassicScript('./js/app-part2.js?v=20261218audio1');
+    await loadClassicScript('./js/app-part3.js?v=20261218audio1');
     initMobileHud();
   </script>
 </body>
